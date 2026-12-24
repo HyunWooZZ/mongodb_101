@@ -1,0 +1,26 @@
+{
+  "queries": [
+    {
+      "name": "newest open rooms",
+      "filter": { "region": "asia", "mode": "race", "state": "open" },
+      "sort": { "createdAt": -1 },
+      "limit": 20
+    },
+    {
+      "name": "open rooms at my level",
+      "filter": { "region": "asia", "mode": "race", "state": "open", "rating": { "$gte": 1400, "$lte": 1700 } },
+      "sort": { "createdAt": -1 },
+      "limit": 20
+    },
+    {
+      "name": "the room I am playing in",
+      "filter": { "hostId": "p0000042", "state": "playing" }
+    },
+    {
+      "name": "rooms to clean up",
+      "filter": { "state": "closed", "closedAt": { "$lt": { "$date": "2026-11-08T00:00:00Z" } } },
+      "sort": { "closedAt": 1 },
+      "limit": 100
+    }
+  ]
+}

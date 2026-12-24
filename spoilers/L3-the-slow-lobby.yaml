@@ -1,0 +1,31 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L3-1:
+  review: |
+    Without an index the server reads documents until it has found 20 matches, or the whole collection if it finds fewer.
+    A query that needs only fields of the index is covered: the server answers from the index entries. _id is returned unless you exclude it, so it has to be excluded or be part of the index.
+
+L3-2:
+  hints:
+    - "Look at the table that quest prints. For the slowest query, compare the index entries it read with the rooms it returned. Which of its conditions did the index not help with?"
+    - "Read the guideline on the order of fields in a compound index: https://www.mongodb.com/docs/manual/tutorial/equality-sort-range-guideline/"
+    - "Two of the four queries begin with the same three conditions and want the same order. Work out one index for the pickier one, then check whether the other can use it too."
+    - "The contract. Done when: one index serves both room lists, with the equality fields first, then the sort field, then the range; one serves the player's own room; and one serves the cleanup, which only ever looks at closed rooms. That makes three."
+  review: |
+    Equality, sort, range: the equality fields select one block of entries, the sort field puts that block in the right order, and the range is checked on each entry without fetching the document.
+    With the range first, the server fetched just as few documents, but it had to read every entry in the range and sort them. That is why documents examined alone does not tell you whether an index is right.
+    A player hosts so few rooms that hostId alone is enough. Selective fields need no company.
+
+L3-3:
+  review: |
+    TTL: sessions, invitations, one-time codes. The server deletes them by itself once they are old. Without it somebody has to write and watch a cleanup job.
+    Hidden: any index you believe is unused, for a week before you drop it. Dropping is instant, building it again on a busy collection is not.
+    Multikey: tags, friends, inventory items. One entry per array element, so a document with a long array costs many entries.
+
+L3-4:
+  review: |
+    1. The server normally uses one index per query. It reads every entry for the region and fetches each document to check the state.
+    2. The number of index entries it read, and a SORT stage. Reading and sorting thousands of entries for twenty results is invisible if you only compare documents.
+    3. { a: 1 } is useless next to { a: 1, b: 1 }, unless it is unique, partial, or a TTL index: the longer one is sorted by a as well. { b: 1 } is not, because the entries for one b are scattered over all values of a.

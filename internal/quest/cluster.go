@@ -93,13 +93,23 @@ func (c *Cluster) Close(ctx context.Context) {
 	c.client, c.direct = nil, [members]*mongo.Client{}
 }
 
-// sh runs a shell script where member i's mongod runs.
-func (c *Cluster) sh(ctx context.Context, i int, script string) (string, error) {
-	args := []string{"kubectl", "-n", "mongo", "exec", fmt.Sprintf("mongo-%d", i), "--", "bash", "-c", script}
+// command is a shell script where member i's mongod runs. With stdin, the
+// caller sets the command's standard input.
+func (c *Cluster) command(ctx context.Context, i int, stdin bool, script string) *exec.Cmd {
+	args := []string{"kubectl", "-n", "mongo", "exec"}
+	pod := []string{fmt.Sprintf("mongo-%d", i), "--"}
 	if c.Dev != "" {
-		args = []string{"docker", "exec", c.Dev, "bash", "-c", script}
+		args, pod = []string{"docker", "exec"}, []string{c.Dev}
 	}
-	out, err := exec.CommandContext(ctx, args[0], args[1:]...).CombinedOutput()
+	if stdin {
+		args = append(args, "-i")
+	}
+	args = append(append(args, pod...), "bash", "-c", script)
+	return exec.CommandContext(ctx, args[0], args[1:]...)
+}
+
+func (c *Cluster) sh(ctx context.Context, i int, script string) (string, error) {
+	out, err := c.command(ctx, i, false, script).CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("member %d: %w: %s", i, err, strings.TrimSpace(string(out)))
 	}

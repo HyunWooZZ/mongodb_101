@@ -326,6 +326,10 @@ var plainSLOs = map[string]string{
 	"broken_promises":       "Every answer matches what the database holds",
 	"unsold_items":          "Nobody is sent away while items are left",
 	"unanswered_requests":   "Every request gets an answer",
+	"entries_per_result":    "A query reads at most {n} index entries or documents for each result",
+	"in_memory_sorts":       "No query sorts in memory",
+	"collection_scans":      "No query reads the whole collection",
+	"secondary_indexes":     "The collection has at most {n} indexes besides _id",
 }
 
 // Plain says in plain words what the SLO asks for.
