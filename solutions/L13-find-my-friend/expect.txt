@@ -1,0 +1,11 @@
+# variant     quest  expected
+# starter: a regular expression, and a filter after the vector search.
+starter      L13-2  fail
+# regexname: good team mates, but names must be spelled right.
+regexname    L13-2  fail
+# postfilter: finds names, but throws most team mates away.
+postfilter   L13-2  fail
+# scan: exact answers, by comparing with every player of the region.
+scan         L13-2  fail
+# final: fuzzy search, and a filter inside the vector search.
+final        L13-2  pass

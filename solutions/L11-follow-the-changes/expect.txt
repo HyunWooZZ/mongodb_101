@@ -1,0 +1,10 @@
+# variant     quest  expected
+# starter: every start begins now, so what happened meanwhile is lost.
+starter      L11-2  fail
+# tokenfirst: remembers its place before the work is done, and loses a batch.
+tokenfirst   L11-2  fail
+# tokenafter: remembers it afterwards, and counts a batch again.
+tokenafter   L11-2  fail
+# final: totals and place in one transaction.
+final        L11-2  pass
+final        L11-3  pass

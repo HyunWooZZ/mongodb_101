@@ -1,0 +1,12 @@
+# variant  quest  expected
+# starter: a plain document per heartbeat, kept for ever.
+starter  L12-2  fail
+# nometa: small, but every bucket holds all servers.
+nometa   L12-2  fail
+# noindex: the right collection, without an index on the server's ID.
+noindex  L12-2  fail
+# final: meta field, index, expiry.
+final    L12-2  pass
+# starter's report has no document for a silent window.
+starter  L12-3  fail
+final    L12-3  pass
