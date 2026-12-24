@@ -1,0 +1,26 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L9-1:
+  review: |
+    startedAt has as many values as you like, but it only grows: all new documents belong at the end.
+    region has four values, and one of them covers more than half of the matches.
+    playerId has thousands of values, none of them common, and new matches come from all over the range.
+
+L9-2:
+  hints:
+    - "Two questions decide a shard key. Where does the next document go? And what does every query know about what it is looking for?"
+    - "Read about monotonic keys, cardinality, and targeted operations: https://www.mongodb.com/docs/manual/core/sharding-choose-a-shard-key/"
+    - "All three queries have one field in common. Check whether it also spreads the writes. Then decide between a range and a hash of it: with a small collection, how does the data get onto the second shard in each case?"
+    - "The contract. Done when: the shard key starts with a field that every query contains; that field has many values, none of them common, and does not grow with time. Both { field: \"hashed\" } and { field: 1, startedAt: 1 } can meet that. The collection has data, so the key needs an index first."
+  review: |
+    Every query of the game is about one player, so a key that starts with playerId sends each of them to a single shard. Matches of thousands of players arrive mixed, so they spread.
+    With { playerId: "hashed" } both shards get half of the possible hashes from the start. With { playerId: 1, startedAt: 1 } the balancer has to move ranges first, and afterwards a player's matches lie next to each other in the order of time.
+    Hashing startedAt or _id spreads the writes just as well. Then no query knows where to look, and each one asks every shard.
+
+L9-3:
+  review: |
+    1. It spreads values that grow, such as times and counters. You give up ranges: "from Monday to Friday" has to ask every shard.
+    2. Four, one per value. Everything with one value must stay together, so the largest one can neither be split nor moved away piece by piece.
+    3. When an index, a better schema, or a larger machine solves it. Sharding adds servers, moves that run in the background, and a decision that is expensive to change.

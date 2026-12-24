@@ -34,13 +34,19 @@ up() {
   fi
   wait_for_api
   kubectl get namespace "$NS" >/dev/null 2>&1 || kubectl create namespace "$NS"
-  kubectl -n "$NS" create configmap scripts --dry-run=client -o yaml \
-    --from-file="$ROOT/scripts/member.sh" --from-file="$ROOT/scripts/initiate.js" | kubectl -n "$NS" apply -f - >/dev/null
+  load_scripts
   kubectl -n "$NS" apply -f "$ROOT/k8s/mongo.yaml"
   echo "Waiting for the replica set (the first start downloads MongoDB)..."
   kubectl -n "$NS" rollout status statefulset/mongo --timeout=300s
   kubectl -n "$NS" exec mongo-0 -- mongosh --quiet --port 27017 /scripts/initiate.js
   echo "MongoDB is ready: mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=studio"
+}
+
+# load_scripts gives the pods the current version of the lab's scripts.
+load_scripts() {
+  kubectl -n "$NS" create configmap scripts --dry-run=client -o yaml \
+    --from-file="$ROOT/scripts/member.sh" --from-file="$ROOT/scripts/initiate.js" \
+    --from-file="$ROOT/scripts/sharded.sh" | kubectl -n "$NS" apply -f - >/dev/null
 }
 
 # wait_for_api waits up to 2 minutes for the API server and the node.
@@ -67,9 +73,20 @@ status() {
   return 1
 }
 
+# start brings up one optional component and waits until it answers.
 start() {
-  echo "unknown component '${1:-}' (none exist yet)" >&2
-  return 2
+  case "${1:-}" in
+    sharded)
+      load_scripts
+      kubectl -n "$NS" apply -f "$ROOT/k8s/sharded.yaml" >/dev/null
+      kubectl -n "$NS" rollout status deployment/sharded --timeout=180s >/dev/null
+      echo "The sharded cluster is ready: mongodb://localhost:28017"
+      ;;
+    *)
+      echo "unknown component '${1:-}' (known: sharded)" >&2
+      return 2
+      ;;
+  esac
 }
 
 case "${1:-}" in

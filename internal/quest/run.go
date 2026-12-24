@@ -65,6 +65,9 @@ func (r *Runner) Check(ctx context.Context, l *Level, q *Quest) (passed, prepare
 func (r *Runner) start(ctx context.Context, component string) error {
 	r.printf("🧩 Starting %s\n", component)
 	cmd := exec.CommandContext(ctx, filepath.Join(r.Root, "scripts", "cluster.sh"), "start", component)
+	if r.Cluster.Dev != "" {
+		cmd = exec.CommandContext(ctx, filepath.Join(r.Root, "scripts", "dev-lab.sh"), "start", component, os.Getenv("QUEST_DEV_LAB"))
+	}
 	cmd.Dir, cmd.Stdout, cmd.Stderr = r.Root, r.Out, r.Out
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("start %s: %w", component, err)

@@ -1,0 +1,25 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L10-1:
+  review: |
+    The balancer moves ranges of the shard key from shard to shard. All events of one guild have the same key, so they are one range that cannot be divided, however large it is.
+    It evens out the amount of data, not the number of writes. A shard can be hot although both hold the same.
+
+L10-2:
+  hints:
+    - "The copy takes a moment, and the game goes on. Which events are in the old collection, but not in the new one, when the two are swapped?"
+    - "MongoDB can change the shard key of a collection while it is in use. There are two ways, and they do different things: https://www.mongodb.com/docs/manual/core/sharding-change-a-shard-key/"
+    - "Ideas. (1) Reshard: the server copies the data to the new key, follows the writes that arrive meanwhile, and switches over in one short step. (2) Refine: add a field to the end of the existing key; nothing is copied, and the balancer can divide the guild from then on. For both, choose the second field from the queries, and look at the number of its values."
+    - "The contract. Done when: events of one guild can lie on both shards; the queries still name a full shard key; and no step of the script exists in which an event is written to a place that is thrown away. The new key needs an index first. In mongosh: sh.reshardCollection(ns, key), or db.adminCommand({ refineCollectionShardKey: ns, key })."
+  review: |
+    A copy by hand is a snapshot. Everything that was confirmed between the copy and the swap was in the old collection and went away with it. No error told anyone.
+    Resharding does the same copy, and in addition reads the oplog of the old collection until the new one has caught up. Only then does it block writes, for two seconds at most, and swap.
+    Refining is cheaper when the first field of the key is right and only too coarse. A hash of the guild would not have helped: one value has one hash.
+
+L10-3:
+  review: |
+    1. Refining adds fields to the end of the key and rewrites nothing. The order of the data stays, and the balancer does the rest. Resharding builds the collection again with any key you like.
+    2. All events of the guild have the same guildId, and so the same hash. They still lie on one shard.
+    3. The new copy exists beside the old one, so each shard needs free space for its part of the data and its indexes, with a reserve. In production it takes at least five minutes. Check that the queries work with the new key, that writes may wait for two seconds, and that no index build is running.

@@ -1,0 +1,12 @@
+{
+  "queries": [
+    {
+      "name": "what a member did",
+      "filter": { "guildId": "guild-world", "playerId": "p0000042" }
+    },
+    {
+      "name": "a member's raids",
+      "filter": { "guildId": "guild-017", "playerId": "p0000007", "kind": "raid" }
+    }
+  ]
+}

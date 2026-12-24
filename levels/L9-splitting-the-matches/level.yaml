@@ -1,0 +1,61 @@
+id: L9
+act: 3
+title: Splitting the Matches
+book: "Ch. 14-16 Introduction to Sharding, Configuring Sharding, Choosing a Shard Key"
+guide: docs/levels/L9-splitting-the-matches.md
+notes: NOTES.md
+needs: [sharded]
+
+sla: |
+  Our promise to the match team:
+  - Twice the shards take twice the matches.
+  - A player's page costs the same, however many shards there are.
+
+quests:
+  - id: L9-1
+    type: tutorial
+    title: Ask before you shard
+    points: 10
+    goal: |
+      Let the server analyze three candidates for a shard key, and find out what is wrong with
+      each of them. Commands are in the guide.
+    read: ["1. What a shard key does", "2. Three ways to choose badly"]
+    predict: ["L9-1 Prediction"]
+    answer: ["L9-1 Observation"]
+
+  - id: L9-2
+    type: mission
+    title: Two shards, one busy
+    points: 40
+    goal: |
+      One replica set can no longer take all matches, so the studio has a cluster with two
+      shards. With the inherited key every new match still goes to the same one. Choose a shard
+      key that spreads tonight's matches over both, and lets each query of the game go to a
+      single shard.
+    read: ["2. Three ways to choose badly", "3. Where a query goes", "4. Ranges or hashes"]
+    predict: ["L9-2 Prediction"]
+    run:
+      kind: shardkey
+      script: levels/L9-splitting-the-matches/shard.js
+      queries: levels/L9-splitting-the-matches/queries.json
+      matches: 80000
+      tonight: 10000
+      players: 4000
+      seed: 92
+    slos:
+      - sli: busiest_shard_share
+        op: "<="
+        target: 0.65
+        why: A second shard that takes no writes is a second bill, not a second server.
+      - sli: scattered_queries
+        op: "<="
+        target: 0
+        unit: queries
+        why: A query that asks every shard makes every shard as busy as one, and gets no faster with more of them.
+
+  - id: L9-3
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L9-3 Quiz 1", "L9-3 Quiz 2", "L9-3 Quiz 3"]
