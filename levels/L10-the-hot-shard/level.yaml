@@ -1,0 +1,70 @@
+id: L10
+act: 3
+title: The Hot Shard
+book: "Ch. 17 Sharding Administration"
+guide: docs/levels/L10-the-hot-shard.md
+notes: NOTES.md
+needs: [sharded]
+
+sla: |
+  Our promise to the guild team:
+  - Every event the game hands over is kept, also on the day we move the data.
+  - No guild is so large that it slows down the others.
+
+quests:
+  - id: L10-1
+    type: tutorial
+    title: Find the hot shard
+    points: 10
+    goal: |
+      See which shard holds what, and why the balancer does not help. Commands are in the guide.
+    read: ["1. Why a shard gets hot", "2. What the balancer can do"]
+    predict: ["L10-1 Prediction"]
+    answer: ["L10-1 Observation"]
+
+  - id: L10-2
+    type: mission
+    title: Move house during the party
+    points: 50
+    goal: |
+      Seven of ten events belong to one guild, and its shard is at its limit. Spread that guild
+      over both shards. The game writes all the time, and it must neither lose an event nor stop.
+      The queries for one member must still go to a single shard.
+    read: ["3. Changing a shard key"]
+    predict: ["L10-2 Prediction"]
+    answer: ["L10-2 Retrospective"]
+    run:
+      kind: reshard
+      script: levels/L10-the-hot-shard/rescue.js
+      queries: levels/L10-the-hot-shard/queries.json
+      events: 80000
+      after: 10000
+      rate: 400
+      seed: 102
+    slos:
+      - sli: lost_writes
+        op: "<="
+        target: 0
+        unit: events
+        why: The game was told that these events are stored. Nobody will send them again.
+      - sli: failed_writes
+        op: "<="
+        target: 0
+        unit: events
+        why: There is no quiet night. A move that stops the game is an outage with a plan.
+      - sli: busiest_shard_share
+        op: "<="
+        target: 0.65
+        why: As long as one shard takes most events, the other one is idle and the game waits.
+      - sli: scattered_queries
+        op: "<="
+        target: 0
+        unit: queries
+        why: Spreading the guild must not make every look at one member a question to all shards.
+
+  - id: L10-3
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L10-3 Quiz 1", "L10-3 Quiz 2", "L10-3 Quiz 3"]

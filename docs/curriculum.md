@@ -27,8 +27,8 @@ Status: ⬜ planned · 🚧 in progress · ✅ playable and verified in CI
 
 | Level | Book | You learn | Graded by | Must fail |
 |---|---|---|---|---|
-| ⬜ L9 Splitting the Matches | 14–16 | Shard keys: cardinality, frequency, monotonic keys, targeted queries | Share of queries sent to one shard, share of data on the largest shard | A growing key; a key with few values; a hashed `_id` that every query must scatter for |
-| ⬜ L10 The Hot Shard | 17 | Balancer, refining and resharding a live collection | Writes lost during the move, share of writes on the busiest shard | Leaving the key; copying the collection by hand while it takes writes |
+| ✅ L9 Splitting the Matches | 14–16 | Shard keys: cardinality, frequency, monotonic keys, targeted queries | Share of queries sent to one shard, share of data on the largest shard | A growing key; a key with few values; a hashed `_id` that every query must scatter for |
+| ✅ L10 The Hot Shard | 17 | Balancer, refining and resharding a live collection | Writes lost during the move, share of writes on the busiest shard | Copying the collection by hand while it takes writes; hashing the guild, which is still one value |
 
 ## Act 4 · Since the book
 

@@ -22,9 +22,17 @@ func needScript(path string) error {
 	return nil
 }
 
-// script runs a learner's mongosh script against the database studio. ok is
-// false when the script fails, which has been reported then.
+// script runs a learner's mongosh script against the replica set's database
+// studio. ok is false when the script fails, which has been reported then.
 func (r *Runner) script(ctx context.Context, path string, timeout time.Duration) (ok bool, err error) {
+	return r.scriptAt(ctx, path, timeout, r.Cluster.URI(), func(ctx context.Context, script string) *exec.Cmd {
+		return r.Cluster.command(ctx, 0, true, script)
+	})
+}
+
+// scriptAt runs a script against the database studio at uri. command makes a
+// command that runs a shell script, with standard input, where uri works.
+func (r *Runner) scriptAt(ctx context.Context, path string, timeout time.Duration, uri string, command func(context.Context, string) *exec.Cmd) (ok bool, err error) {
 	f, err := os.Open(filepath.Join(r.Root, path))
 	if err != nil {
 		return false, err
@@ -35,8 +43,8 @@ func (r *Runner) script(ctx context.Context, path string, timeout time.Duration)
 	defer cancel()
 	// mongosh reads the script from a file, not from standard input: only
 	// then does it stop at the first error and say so in its exit status.
-	uri := strings.Replace(r.Cluster.URI(), "/?", "/studio?", 1)
-	cmd := r.Cluster.command(ctx, 0, true, fmt.Sprintf(`cat >/tmp/script.js && exec mongosh --quiet "%s" /tmp/script.js`, uri))
+	uri = strings.Replace(uri, "/?", "/studio?", 1)
+	cmd := command(ctx, fmt.Sprintf(`cat >/tmp/script.js && exec mongosh --quiet "%s" /tmp/script.js`, uri))
 	w := &prefixWriter{prefix: "   ", out: r.Out}
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = f, w, w
 	err = cmd.Run()

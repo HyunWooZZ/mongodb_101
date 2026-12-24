@@ -1,0 +1,35 @@
+# Act 3's sharded cluster: a mongos on localhost:28017, and two shards on
+# 28018 and 28019 (scripts/sharded.sh). Levels start it with
+# `needs: [sharded]`. Its data goes away with the pod: every quest makes its
+# own.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sharded
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: sharded}
+  template:
+    metadata:
+      labels: {app: sharded}
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      terminationGracePeriodSeconds: 5
+      containers:
+        - name: sharded
+          image: mongo:9.0.9
+          command: ["bash", "/scripts/sharded.sh", "28017"]
+          readinessProbe:
+            exec: {command: ["test", "-e", "/tmp/sharded-ready"]}
+            periodSeconds: 1
+          resources:
+            requests: {memory: 800Mi, cpu: 200m}
+            limits: {memory: 1800Mi}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+      volumes:
+        - name: scripts
+          configMap: {name: scripts}
