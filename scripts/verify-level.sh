@@ -51,7 +51,8 @@ ran=0
 # otherwise swallow the remaining expectations and end the loop early.
 while read -r variant quest want <&3; do
   ran=$((ran + 1))
-  git checkout -q -- "levels/$LEVEL"
+  # All levels: the raid (L17) plays the code of others.
+  git checkout -q -- levels
   if [[ "$variant" != "starter" ]]; then
     # Not the variant's own file times: Gradle takes a file for unchanged when
     # its size and time are, and two variants can differ in the order of two
@@ -90,7 +91,7 @@ while read -r variant quest want <&3; do
   fi
 done 3< <(expectations)
 
-git checkout -q -- "levels/$LEVEL"
+git checkout -q -- levels
 if [[ $ran -ne $want_runs ]]; then
   echo "::error::ran $ran of $want_runs expectations"
   exit 1

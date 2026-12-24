@@ -12,6 +12,8 @@
 #   docs, *.md, spoilers/, editor and docs-site  nothing: they change no grading
 #   settings, contribution checks, unit tests    (the test job loads them all)
 #   an actN/ directory or a file named actN_*    the levels of act N
+# The raid (L17) plays the programs of L2, L6, L8, and L11, so changes to these
+# levels and to the code of their acts play it too.
 #   anything else (engine, lab, build)           every level
 # An empty or unknown base (a new branch) also means every level.
 set -euo pipefail
@@ -52,7 +54,11 @@ classify() {
   while IFS= read -r f; do
     case "$f" in
       '' | *_test.go | *_test.sh | */src/test/*) ;;
-      levels/*) l="${f#levels/}"; picked+=("${l%%/*}") ;;
+      levels/*)
+        l="${f#levels/}"
+        picked+=("${l%%/*}")
+        case "$l" in L2-* | L6-* | L8-* | L11-*) picked+=(L17-the-raid) ;; esac
+        ;;
       docs/* | spoilers/* | *.md | mkdocs.yml | LICENSE | .gitignore | .gitattributes) ;;
       .vscode/* | .devcontainer/* | .github/workflows/docs.yml | .github/workflows/conventions.yml | .github/workflows/solutions-pr.yml) ;;
       scripts/check-title.sh | scripts/hooks/* | scripts/dev-lab.sh | scripts/ci-levels.sh | internal/quest/brief.go) ;;
@@ -66,6 +72,7 @@ classify() {
         for l in "${ALL[@]}"; do
           [ "$(act_of "$l")" = "$act" ] && picked+=("$l")
         done
+        case "$act" in 1 | 2 | 4) picked+=(L17-the-raid) ;; esac
         ;;
     esac
   done

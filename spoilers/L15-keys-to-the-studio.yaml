@@ -1,0 +1,30 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L15-1:
+  review: |
+    The role read covers all collections of one database, except those of the system, such as the profiler's.
+    A refused operation fails with Unauthorized (code 13), and the message says which action was missing.
+
+L15-2:
+  hints:
+    - "Built-in roles stop at the database. Which of the four teams need something finer?"
+    - "Read how to define a role of your own, and which actions exist: https://www.mongodb.com/docs/manual/core/collection-level-access-control/"
+    - "Support needs a part of every document. A role cannot say 'without this field', but a view can. Build players_support first, and then give support the right to read it, and not the collection behind it. For the operator, look through the built-in roles for cluster administration."
+    - "The contract. Done when: shop has find and insert on purchases; support has find on purchases and on the view players_support, which shows only what it lists; analytics has find on purchases; and operator has a role that monitors the cluster and reads no data. In mongosh: db.createRole({ role, privileges: [{ resource: { db: \"studio\", collection }, actions: [...] }], roles: [] }), and db.createView(name, source, [{ $project: ... }])."
+  review: |
+    A privilege is a resource together with actions. Written down like that, a team's job is a short list, and everything else is refused without having to be named.
+    The view shows name and level because it lists them. A view that hides e-mail and passwordHash would show the next secret field that somebody adds.
+    clusterMonitor sees how the server is doing, and no documents. It is made for exactly this job.
+
+L15-3:
+  review: |
+    Network: TLS. Disk: encryption at rest, by the file system or the database, and for the backup as well. Administrator: only encryption of single fields in the client, because then the server itself never sees the plain value.
+    Client-side field level encryption and Queryable Encryption do the last one. With the second, the server can still answer queries on such fields.
+
+L15-4:
+  review: |
+    1. find on the view, and nothing on the collection. The view runs with its own rights to its source.
+    2. The log and the audit trail then say which program did something, a password can be changed without stopping both, and the rights of one can shrink.
+    3. $out needs insert and remove on its target. A user without these actions gets Unauthorized, whatever the pipeline looks like.

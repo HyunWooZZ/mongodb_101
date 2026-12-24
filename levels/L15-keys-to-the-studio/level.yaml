@@ -1,0 +1,66 @@
+id: L15
+act: 5
+title: Keys to the Studio
+book: "Ch. 19 An Introduction to MongoDB Security"
+guide: docs/levels/L15-keys-to-the-studio.md
+notes: NOTES.md
+needs: [search] # the lab's only database with access control
+
+sla: |
+  Our promise to the players, and to the auditors:
+  - Nobody sees personal data without needing it for the job.
+  - Every team can do its job.
+
+quests:
+  - id: L15-1
+    type: tutorial
+    title: Who may do what?
+    points: 10
+    goal: |
+      Create a user with a built-in role, log in, and find out where its rights end. Commands are
+      in the guide.
+    read: ["1. Users, roles, privileges"]
+    predict: ["L15-1 Prediction"]
+    answer: ["L15-1 Observation"]
+
+  - id: L15-2
+    type: mission
+    title: Four teams, four keys
+    points: 40
+    goal: |
+      Every team has the master key, and last week an intern in support deleted purchases by
+      accident. Give each team a user that can do its job and nothing else. Support has to look up
+      players without seeing their e-mail addresses.
+    read: ["2. As little as possible", "3. A window instead of a door"]
+    predict: ["L15-2 Prediction"]
+    run:
+      kind: access
+      script: levels/L15-keys-to-the-studio/roles.js
+    slos:
+      - sli: unauthorized_access
+        op: "<="
+        target: 0
+        unit: attempts
+        why: What nobody can do by accident, nobody can do with a stolen password either.
+      - sli: blocked_access
+        op: "<="
+        target: 0
+        unit: attempts
+        why: A team that cannot work asks for the master key back.
+
+  - id: L15-3
+    type: exploration
+    title: Behind the login
+    points: 10
+    goal: |
+      Users and roles are one layer. Read about encryption on the wire, on the disk, and of single
+      fields, and find out which of them would have helped in three incidents.
+    read: ["4. The other layers"]
+    answer: ["L15-3 Exploration"]
+
+  - id: L15-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L15-4 Quiz 1", "L15-4 Quiz 2", "L15-4 Quiz 3"]

@@ -129,6 +129,22 @@ jobs:
             echo "::error::not fair: ${failed[*]}"
             exit 1
           fi
+      # Every tutorial starts with this command, at one of these addresses.
+      - name: The guides' mongosh
+        run: |
+          export PATH="$PWD/bin:$PATH"
+          mongosh "mongodb://localhost:27017,localhost:27018,localhost:27019/studio?replicaSet=studio" --quiet \
+            --eval 'print("replica set:", rs.status().members.length, "members,", db.getName())' </dev/null
+          echo 'print("a script on standard input:", 6 * 7)' |
+            mongosh "mongodb://localhost:27017/studio?replicaSet=studio" --quiet | grep -q 42
+          if kubectl -n mongo get deployment sharded >/dev/null 2>&1; then
+            mongosh "mongodb://localhost:28017/studio" --quiet \
+              --eval 'print("shards:", db.adminCommand({ listShards: 1 }).shards.length)' </dev/null
+          fi
+          if kubectl -n mongo get deployment search >/dev/null 2>&1; then
+            mongosh "mongodb://quest:quest@localhost:29017/studio?authSource=admin&directConnection=true" --quiet \
+              --eval 'print("logged in as", db.runCommand({ connectionStatus: 1 }).authInfo.authenticatedUsers[0].user)' </dev/null
+          fi
       - name: Lab state on failure
         if: failure()
         run: |

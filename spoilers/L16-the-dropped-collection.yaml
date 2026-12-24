@@ -1,0 +1,33 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L16-1:
+  review: |
+    The drop is copied to all secondaries within milliseconds. A replica set protects you against broken servers, not against commands that work.
+    Every write is in the oplog with its time, the mistake included. That is what makes it possible to stop right before it.
+
+L16-2:
+  hints:
+    - "The dump has the state at 03:00. For everything after that there is one place where all writes are listed in their order. How long back does it go?"
+    - "mongorestore can replay a list of operations, and stop at a time you give: look for --oplogReplay and --oplogLimit in https://www.mongodb.com/docs/database-tools/mongorestore/"
+    - "Do not repair the running database. Start a second mongod on SCRATCH_PORT, build the purchases as of 17:41 there, look at them, and only then copy them over. For the copy: new purchases have arrived in the meantime, so what must it not do?"
+    - "The contract, in steps. (1) mongod on SCRATCH_PORT with a directory under WORK. (2) mongorestore the purchases of the dump into it. (3) mongodump the collection oplog.rs of the database local, with a --query for the namespace game.purchases; mongorestore --oplogReplay expects it as a file named oplog.bson in an otherwise empty directory. (4) Find the time of the first update that sets amount to 0 (op \"u\", o.diff.u.amount), and give it to --oplogLimit as seconds:increment. (5) Copy purchases back with mongodump --archive | mongorestore --archive, without --drop."
+  review: |
+    The dump and the oplog together contain every state of the last day. --oplogLimit chooses one: everything before the accident, and nothing from it on.
+    Replaying old entries does no harm. An oplog entry describes a result ("the amount is now 250"), so applying it twice is the same as once. That is why a little overlap with the dump is fine.
+    The purchases since the accident were already in the new collection. Without --drop the restore only adds what is missing.
+    And the players were never touched, because only the ruined collection was restored.
+    A filter on the namespace is enough here, because the shop writes one purchase at a time. Batches and transactions are packed into applyOps entries, and need the whole oplog.
+
+L16-3:
+  review: |
+    There is no right number, but there has to be one. RPO decides how often a backup is made or whether the oplog is copied all the time. RTO decides whether a dump is enough: loading a terabyte takes many hours, a disk snapshot minutes.
+    Keep one copy where the same accident, or the same attacker, cannot reach it.
+    A backup that has never been restored is a hope. Restore one every month, by a script, and compare counts.
+
+L16-4:
+  review: |
+    1. It copies mistakes as faithfully as everything else, and at once.
+    2. For four hours of every day there is a gap: the oplog no longer reaches back to the last dump, and a restore to a point in time is impossible. The oplog has to cover more than the time between two dumps, with a reserve.
+    3. You can look at the result before anyone uses it, try again if it is wrong, and the game goes on meanwhile. A mistake in a repair of the running database cannot be taken back.

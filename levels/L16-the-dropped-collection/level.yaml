@@ -1,0 +1,76 @@
+id: L16
+act: 5
+title: The Dropped Collection
+book: "Ch. 23 Making Backups"
+guide: docs/levels/L16-the-dropped-collection.md
+notes: NOTES.md
+
+sla: |
+  Our promise to everyone:
+  - A mistake costs us an hour, not a day of data.
+  - Repairing one thing does not break another.
+
+quests:
+  - id: L16-1
+    type: tutorial
+    title: Find the moment
+    points: 10
+    goal: |
+      Make a small accident of your own, and find its exact time in the oplog. Commands are in the
+      guide.
+    read: ["1. A dump is a photograph", "2. The oplog is the film"]
+    predict: ["L16-1 Prediction"]
+    answer: ["L16-1 Observation"]
+
+  - id: L16-2
+    type: mission
+    title: Back to 17:41
+    points: 50
+    goal: |
+      A script has ruined all purchases, and its author dropped the collection. There is a dump
+      from last night. Since then hundreds of purchases were made, some were corrected, and some
+      refunded. Bring the purchases back as they were one moment before the accident, and leave
+      alone everything that has happened since.
+    read: ["3. Dump and oplog together", "4. Repair beside the patient"]
+    predict: ["L16-2 Prediction"]
+    answer: ["L16-2 Retrospective"]
+    run:
+      kind: restore
+      script: levels/L16-the-dropped-collection/restore.sh
+      before: 600
+      between: 400
+      after: 100
+      seed: 162
+    slos:
+      - sli: lost_purchases
+        op: "<="
+        target: 0
+        unit: purchases
+        why: Players have paid for these items. The bank remembers, even if we do not.
+      - sli: wrong_purchases
+        op: "<="
+        target: 0
+        unit: purchases
+        why: A restore that also brings back the mistake, or a refund that was paid, is a second accident.
+      - sli: damaged_players
+        op: "<="
+        target: 0
+        unit: players
+        why: Nothing was wrong with the players. After the repair nothing may be, either.
+
+  - id: L16-3
+    type: exploration
+    title: How much may we lose?
+    points: 10
+    goal: |
+      Decide how the studio should back up its database: how often, where to, and how you will
+      know that it works.
+    read: ["5. Two numbers to agree on"]
+    answer: ["L16-3 Exploration"]
+
+  - id: L16-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L16-4 Quiz 1", "L16-4 Quiz 2", "L16-4 Quiz 3"]

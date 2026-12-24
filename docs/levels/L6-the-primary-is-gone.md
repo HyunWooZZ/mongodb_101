@@ -59,6 +59,8 @@ The write concern says how many members must have a write before MongoDB tells y
 | `w: 1, j: true` | the primary has it on disk | gone from the replica set, although it is on that disk |
 | `w: "majority"` | a majority of members has it, on disk | safe: every member that can win an election has it |
 
+That also holds for an answer such as "duplicate key". If a payment is stored again while the first write is still waiting for the majority, the server lets the second one wait as well before it says that the payment exists. So "it is there already" is as good as "done", as long as both ask for a majority.
+
 A majority must vote for a new primary, and members vote only for a candidate that is at least as up to date as they are. A majority that votes and a majority that has the write always share a member. So a majority write is always on the new primary.
 
 ### 4. Rollback

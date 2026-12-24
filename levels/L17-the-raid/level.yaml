@@ -1,0 +1,150 @@
+id: L17
+act: 6
+title: The Raid
+book: "All of it"
+guide: docs/levels/L17-the-raid.md
+notes: NOTES.md
+
+sla: |
+  Season 11 starts tonight. Every promise you have made still holds:
+  - Whoever is told "it is yours" has the item, and nobody gets two.
+  - A payment we confirmed is never lost, and never charged twice.
+  - A trade moves gems, once, or not at all.
+  - Every purchase shows up in the totals, exactly once.
+
+quests:
+  - id: L17-1
+    type: boss
+    title: "18:00: the drop"
+    points: 40
+    goal: |
+      Your drop service from L2 sells the season's first item with three instances. Two of them
+      crash, and in between the primary does. There is no new code: this plays what you wrote.
+    predict: ["L17-1 Prediction"]
+    run:
+      kind: drop
+      program: ./levels/L2-the-limited-drop/shop
+      instances: 3
+      stock: 3000
+      players: 9000
+      rate: 1000
+      timeout: 90s
+      ask_again: 3s
+      ask_twice_every: 15
+    chaos:
+      - {at: 1s, action: kill_instance, target: 1}
+      - {at: 2s, action: crash_primary}
+      - {at: 3s, action: start_instance, target: 1}
+      - {at: 5s, action: kill_instance, target: 2}
+      - {at: 7s, action: start_instance, target: 2}
+    slos:
+      - {sli: broken_promises, op: "<=", target: 0, unit: players, why: 'A player who was told "it is yours" has the item, whichever server died.'}
+      - {sli: oversold_items, op: "<=", target: 0, unit: items, why: The number was announced.}
+      - {sli: double_served_players, op: "<=", target: 0, unit: players, why: "One per player, also for those who had to ask three times."}
+      - {sli: unsold_items, op: "<=", target: 0, unit: items, why: Nobody may be sent away while items are left.}
+      - {sli: unanswered_requests, op: "<=", target: 0, unit: requests, why: "Late is fine tonight, silence is not."}
+
+  - id: L17-2
+    type: boss
+    title: "19:00: everybody pays"
+    points: 40
+    goal: |
+      Your payment service from L6, with more traffic than ever. Both secondaries crash and come
+      back, the primary crashes, and just when all seems well the new primary crashes too.
+    predict: ["L17-2 Prediction"]
+    run:
+      kind: payments
+      program: ./levels/L6-the-primary-is-gone/payments
+      payments: 12000
+      rate: 400
+      seed: 172
+      timeout: 120s
+      ask_again: 5s
+      unheard_ratio: 0.08
+    chaos:
+      - {at: 4s, action: crash_secondaries}
+      - {at: 8s, action: crash_primary}
+      - {at: 8s, action: return_secondaries}
+      - {at: 28s, action: crash_primary}
+    slos:
+      - {sli: lost_payments, op: "<=", target: 0, unit: payments, why: A confirmed payment survives two failovers as well as one.}
+      - {sli: duplicate_payments, op: "<=", target: 0, unit: payments, why: "The more goes wrong, the more often the game servers ask again."}
+      - {sli: unpaid_payments, op: "<=", target: 0, unit: payments, why: Every sale has to go through in the end.}
+
+  - id: L17-3
+    type: boss
+    title: "20:00: market night"
+    points: 40
+    goal: |
+      Your trade service from L8. An instance crashes with its transactions open, and the primary
+      follows. Nobody gains or loses a gem that way.
+    predict: ["L17-3 Prediction"]
+    run:
+      kind: trades
+      program: ./levels/L8-the-trade/market
+      instances: 3
+      players: 300
+      gems: 1000
+      trades: 8000
+      rate: 400
+      seed: 173
+      timeout: 150s
+      ask_again: 20s
+      unheard_ratio: 0.08
+    chaos:
+      - {at: 2s, action: kill_instance, target: 1}
+      - {at: 4s, action: start_instance, target: 1}
+      - {at: 7s, action: crash_primary}
+      - {at: 9s, action: kill_instance, target: 2}
+      - {at: 11s, action: start_instance, target: 2}
+    slos:
+      - {sli: gems_changed, op: "<=", target: 0, unit: gems, why: The economy team counts them tomorrow morning.}
+      - {sli: wrong_balances, op: "<=", target: 0, unit: wallets, why: Every wallet matches the trades that were confirmed.}
+      - {sli: negative_balances, op: "<=", target: 0, unit: wallets, why: Nobody pays with gems they do not have.}
+      - {sli: changed_answers, op: "<=", target: 0, unit: trades, why: A yes stays a yes.}
+      - {sli: duplicate_mails, op: "<=", target: 0, unit: mails, why: "One trade, one mail."}
+      - {sli: unanswered_requests, op: "<=", target: 0, unit: trades, why: Every trade ends in a yes or a no.}
+
+  - id: L17-4
+    type: boss
+    title: "21:00: who spent what?"
+    points: 40
+    goal: |
+      Your follower from L11 counts the night's purchases, and crashes five times. The primary
+      crashes twice. In the morning the finance team looks at the totals.
+    predict: ["L17-4 Prediction"]
+    run:
+      kind: changes
+      program: ./levels/L11-follow-the-changes/follower
+      purchases: 4200
+      rate: 120
+      players: 500
+      seed: 174
+      catch_up: 90s
+    chaos:
+      - {at: 700ms, action: kill_instance, target: 0}
+      - {at: 1200ms, action: start_instance, target: 0}
+      - {at: 4s, action: crash_primary}
+      - {at: 5s, action: kill_instance, target: 0}
+      - {at: 6s, action: start_instance, target: 0}
+      - {at: 20s, action: kill_instance, target: 0}
+      - {at: 20500ms, action: start_instance, target: 0}
+      - {at: 24s, action: crash_primary}
+      - {at: 25s, action: kill_instance, target: 0}
+      - {at: 26s, action: start_instance, target: 0}
+      - {at: 40s, action: kill_instance, target: 0}
+      - {at: 40500ms, action: start_instance, target: 0}
+    slos:
+      - {sli: missed_changes, op: "<=", target: 0, unit: purchases, why: Every purchase counts.}
+      - {sli: repeated_changes, op: "<=", target: 0, unit: purchases, why: "Once, not once per restart."}
+      - {sli: wrong_amounts, op: "<=", target: 0, unit: players, why: The sums go into the season's report.}
+
+  - id: L17-5
+    type: exploration
+    title: The morning after
+    points: 30
+    goal: |
+      Write what a good team writes after such a night: a postmortem without blame, and one
+      decision you would make differently now.
+    read: ["The postmortem"]
+    answer: ["L17-5 Timeline", "L17-5 Causes", "L17-5 Decision"]

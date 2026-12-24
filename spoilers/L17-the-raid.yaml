@@ -1,0 +1,43 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L17-1:
+  hints:
+    - "The rules are those of L2, and a failed write is new. What does your code answer when the update throws an exception?"
+    - "An exception means that nobody knows whether the update happened. If it leaves your method, the player hears 'error' and asks again. Check that the second request finds out the truth."
+    - "The contract. Done when: no exception is turned into OK or REFUSED; and a player who is on the list gets OK, however often they ask."
+  review: |
+    The same line of code was right in L2 and here: one update with the conditions in its filter. A crash of the primary only made more players ask twice.
+    REFUSED is as much a promise as OK. A service that answers "sold out" because the database did not answer sends people away for nothing.
+
+L17-2:
+  hints:
+    - "If L6-3 passes and this does not, compare the numbers: is a payment lost, stored twice, or never confirmed?"
+    - "More failovers mean longer waiting. Do your requests give up before a new primary is there, and do the threads that wait keep others from working?"
+    - "The contract is that of L6: a majority has it before you say so, the payment ID makes it unique, and an exception is never an OK."
+  review: |
+    The second primary was elected by members that had every confirmed payment, and so was the third. A majority write carries over from one election to the next.
+    During both gaps nothing was confirmed. The game servers waited and asked again, which is why the payment ID mattered more tonight than in L6.
+
+L17-3:
+  hints:
+    - "Look at which number is wrong. changed_answers and duplicate_mails point at the record of the trade, gems_changed at the transaction."
+    - "A commit without an answer, and then a crash of your program: only the database knows what happened. Is every decision of yours written there, refusals included?"
+    - "The contract is that of L8: wallets and record in one transaction, the answer from the record, and the mail after the commit, by the run that did the trade."
+  review: |
+    The transactions of the dead instance kept their wallets until the server cleared them up, and the others tried again until then.
+    Three instances, two crashes, and a failover, and the sum of all gems is what it was. That is what the transaction and the record are for.
+
+L17-4:
+  hints:
+    - "Totals and place have to be saved together. Which of your writes is not part of that?"
+    - "Look at the first second: the program dies before it has saved anything. Where does its second start begin?"
+    - "The contract is that of L11: the start is saved before the first change, totals and token change in one transaction, and an exception ends the program."
+  review: |
+    Five restarts and two failovers, and every one of them began at the place that fits the totals. The stream could be followed again because its changes are in the oplog of every member.
+
+L17-5:
+  review: |
+    A good timeline has facts and times, and no judgement. Good causes are conditions ("the service confirmed before a majority had it"), not people.
+    A decision record is worth writing for the last part: what would have to change for the decision to be wrong.
