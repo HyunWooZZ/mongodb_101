@@ -1,0 +1,11 @@
+# variant  quest  expected
+# starter: w: 1, no retries, and a new _id for every request.
+starter  L6-2  fail
+starter  L6-3  fail
+# w1: idempotent, but still confirmed by the primary alone.
+w1       L6-3  fail
+# newid: majority and retryable writes, but a repeated request is stored again.
+newid    L6-2  fail
+# final: the payment ID as _id, majority, retryable writes.
+final    L6-2  pass
+final    L6-3  pass
