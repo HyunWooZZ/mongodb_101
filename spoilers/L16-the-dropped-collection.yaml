@@ -18,6 +18,7 @@ L16-2:
     Replaying old entries does no harm. An oplog entry describes a result ("the amount is now 250"), so applying it twice is the same as once. That is why a little overlap with the dump is fine.
     The purchases since the accident were already in the new collection. Without --drop the restore only adds what is missing.
     And the players were never touched, because only the ruined collection was restored.
+    A filter on the namespace is enough here, because the shop writes one purchase at a time. Batches and transactions are packed into applyOps entries, and need the whole oplog.
 
 L16-3:
   review: |

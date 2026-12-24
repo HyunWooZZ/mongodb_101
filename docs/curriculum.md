@@ -3,7 +3,7 @@
 > How levels are built and graded: [Design](design.md). Chapters are from *MongoDB: The Definitive Guide*, 3rd ed.
 > **Must fail** lists the wrong answers CI plays against each level. A level without them is not built.
 
-Status: ⬜ planned · 🚧 in progress · ✅ playable and verified in CI
+Status: ✅ playable and verified in CI
 
 ## Act 1 · Application developer
 
@@ -42,14 +42,10 @@ Status: ⬜ planned · 🚧 in progress · ✅ playable and verified in CI
 
 | Level | Book | You learn | Graded by | Must fail |
 |---|---|---|---|---|
-| ⬜ L14 Who Is Slow? | 18, 22 | Profiler, `currentOp`, server metrics, alerts | Incidents missed, false alarms | An alert on operation counts alone |
-| ⬜ L15 Keys to the Studio | 19 | Users, roles, least privilege, views | Access that should be denied, access that should work | `readWriteAnyDatabase` for everyone |
-| ⬜ L16 The Dropped Collection | 23 | Backups, the oplog, point-in-time recovery | Good writes missing after the restore, bad writes that came back | Restoring only the last dump; replaying the whole oplog, drop included |
+| ✅ L14 Who Is Slow? | 18, 22 | Profiler, `currentOp`, server metrics, alerts | Incidents missed, false alarms | An alarm on the number of operations; looking only at what runs now |
+| ✅ L15 Keys to the Studio | 19 | Users, roles, least privilege, views | Access that should be denied, access that should work | `readWriteAnyDatabase` for everyone; built-in roles only; a view that hides one field and shows the next |
+| ✅ L16 The Dropped Collection | 23 | Backups, the oplog, point-in-time recovery | Purchases lost or wrong after the restore, players damaged by it | Restoring only the last dump; replaying the whole oplog, the accident included |
 
 ## Final raid
 
-⬜ **L17 The Raid**: your own code from L2, L6, L8, and L11, under more traffic and combined failures. No new starter code.
-
-## Build order
-
-L6 first: it needs the ledger, chaos, and the referee at once, so it proves the engine. Then act by act, one pull request each.
+✅ **L17 The Raid**: your own code from L2, L6, L8, and L11, under more traffic and combined failures. No new starter code.

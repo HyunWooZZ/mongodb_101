@@ -10,7 +10,7 @@ You join **Partition Studio** as the owner of its operational database: players,
 
 A sibling of [Kafka Quest](https://github.com/HyunWooZZ/kafka_101) and [Spark Quest](https://github.com/HyunWooZZ/spark_101).
 
-> **Status: under construction.** The [level map](docs/curriculum.md) shows which levels are playable. A level counts as playable once CI has shown that its starter and its wrong variants fail and its reference solution passes.
+All 17 levels are playable. For each one, CI has shown on a real cluster that the starter and the wrong answers fail and that the reference solution passes. The [level map](docs/curriculum.md) lists what each level teaches and which wrong answers it rejects.
 
 ## Start
 
