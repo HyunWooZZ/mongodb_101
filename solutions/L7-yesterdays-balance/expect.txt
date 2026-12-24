@@ -1,0 +1,9 @@
+# variant  quest  expected
+# starter: reads from any secondary, however far behind it is.
+starter   L7-2  fail
+# primary: always right, but all reads are back on the primary.
+primary   L7-2  fail
+# majority: a read concern that promises durable data, not new data.
+majority  L7-2  fail
+# final: the operation time of the write travels with the player.
+final     L7-2  pass

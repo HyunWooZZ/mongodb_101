@@ -1,0 +1,13 @@
+# variant    quest  expected
+# starter: two updates on their own, and nothing remembers a trade.
+starter     L8-2  fail
+# norecord: a transaction, but a repeated trade moves the gems again.
+norecord    L8-2  fail
+# mailinside: right gems, but the callback sends a mail each time it runs.
+mailinside  L8-2  fail
+# noretry: hands every collision to the game server as an error.
+noretry     L8-2  fail
+# final: wallets and record in one transaction, the mail afterwards.
+final       L8-2  pass
+final       L8-3  pass
+starter     L8-3  fail
