@@ -1,0 +1,25 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L1-1:
+  review: |
+    The driver adds an ObjectId when _id is missing. Its first four bytes are a time, so ObjectIds sort roughly by when they were made.
+    _id has a unique index that always exists. The second insert fails with a duplicate key error (code 11000) and changes nothing.
+
+L1-2:
+  hints:
+    - "The script stops at the first player who has two lines. If you only told it to go on, which of the two lines would be in the database?"
+    - "You need a write that inserts a player who is new and replaces one who is there. Look for 'upsert' in https://www.mongodb.com/docs/manual/reference/method/db.collection.bulkWrite/"
+    - "Ideas. (1) Go through the lines in order, and replace or insert the player for each one, in one bulkWrite. (2) Let the server do it: an aggregation that sorts the lines, keeps the last one per player, converts the types, and ends in $merge. In both, decide where text turns into a date, an integer, and a boolean."
+    - "Last resort, the contract and the JavaScript you need. Done when: the lines are processed in the order of their _id; each one replaces its player or inserts them; and joinedAt is a Date, gold a 64-bit integer, and premium true or false. In mongosh: new Date(text), Long.fromString(text), text === \"yes\", and { replaceOne: { filter, replacement, upsert: true } }."
+  review: |
+    An ordered insertMany stops at the first error, so everybody after the first repeated player was missing. Unordered goes on, but keeps the first line of each player, which is the oldest.
+    Replace-or-insert by _id has the same result however often it runs. That is what makes an import safe to repeat.
+    Some amounts here are larger than 32 bits. Long.fromString keeps every digit; Number() goes through a double.
+
+L1-3:
+  review: |
+    1. Your own when the data has a natural key that never changes, such as a player ID: it prevents duplicates and saves an index. An ObjectId when there is none.
+    2. A double holds whole numbers exactly up to 2^53. Beyond that, and with fractions such as 0.1, it rounds. Tests rarely use amounts like these.
+    3. Write with a key and a full value (replace or insert), or write into an empty collection and swap it in at the end. Adding to what is there is not idempotent.

@@ -1,0 +1,59 @@
+id: L5
+act: 1
+title: Season Rankings
+book: "Ch. 7 Introduction to the Aggregation Framework"
+guide: docs/levels/L5-season-rankings.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the players:
+  - The ranking shows exactly the matches that count.
+  - Updating it does not slow the game down, however many seasons there have been.
+
+quests:
+  - id: L5-1
+    type: tutorial
+    title: A pipeline, stage by stage
+    points: 10
+    goal: |
+      Build an aggregation one stage at a time, and look at what each stage hands to the next.
+      Commands are in the guide.
+    read: ["1. A pipeline is a chain of stages"]
+    predict: ["L5-1 Prediction"]
+    answer: ["L5-1 Observation"]
+
+  - id: L5-2
+    type: mission
+    title: The ranking that grows by itself
+    points: 40
+    goal: |
+      The ranking of season 10 is rebuilt every few minutes. Since the second run nobody trusts
+      it: points grow without a match being played, and players show up whose only match was
+      cancelled. It also takes longer every season. Make every run right, and make it read only
+      the season it is about.
+    read: ["2. Filter first", "3. What to do with the result"]
+    predict: ["L5-2 Prediction"]
+    run:
+      kind: rankings
+      script: levels/L5-season-rankings/rankings.js
+      matches: 60000
+      players: 2000
+      seed: 52
+    slos:
+      - sli: wrong_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The first hundred win a prize. One wrong row is a wrong winner.
+      - sli: matches_read_per_match
+        op: "<="
+        target: 2
+        unit: matches
+        why: The seasons that are over never change. Reading them again makes every season slower than the last.
+
+  - id: L5-3
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L5-3 Quiz 1", "L5-3 Quiz 2", "L5-3 Quiz 3"]

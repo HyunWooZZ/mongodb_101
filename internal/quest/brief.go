@@ -317,19 +317,25 @@ func wrap(first, rest, text string) string {
 // target, {pct} the target as a percentage. TestLevelFiles wants an entry for
 // every SLI a level uses.
 var plainSLOs = map[string]string{
-	"completed":             "The run finishes without an error",
-	"lost_payments":         "No payment that you confirmed is lost",
-	"duplicate_payments":    "No payment is stored twice",
-	"unpaid_payments":       "Every payment is confirmed in the end",
-	"oversold_items":        "Nobody gets an item beyond the stock",
-	"double_served_players": "No player gets two",
-	"broken_promises":       "Every answer matches what the database holds",
-	"unsold_items":          "Nobody is sent away while items are left",
-	"unanswered_requests":   "Every request gets an answer",
-	"entries_per_result":    "A query reads at most {n} index entries or documents for each result",
-	"in_memory_sorts":       "No query sorts in memory",
-	"collection_scans":      "No query reads the whole collection",
-	"secondary_indexes":     "The collection has at most {n} indexes besides _id",
+	"completed":              "The run finishes without an error",
+	"lost_payments":          "No payment that you confirmed is lost",
+	"duplicate_payments":     "No payment is stored twice",
+	"unpaid_payments":        "Every payment is confirmed in the end",
+	"oversold_items":         "Nobody gets an item beyond the stock",
+	"double_served_players":  "No player gets two",
+	"broken_promises":        "Every answer matches what the database holds",
+	"unsold_items":           "Nobody is sent away while items are left",
+	"unanswered_requests":    "Every request gets an answer",
+	"entries_per_result":     "A query reads at most {n} index entries or documents for each result",
+	"in_memory_sorts":        "No query sorts in memory",
+	"collection_scans":       "No query reads the whole collection",
+	"missing_players":        "Every player of the export is there",
+	"wrong_types":            "Every field has the type it is meant to have",
+	"stale_players":          "Every player has the values of their last line",
+	"unknown_players":        "Nobody is there who is not in the export",
+	"wrong_rows":             "Every row is right, after both runs",
+	"matches_read_per_match": "The script reads at most {n} matches for each one that counts",
+	"secondary_indexes":      "The collection has at most {n} indexes besides _id",
 }
 
 // Plain says in plain words what the SLO asks for.
