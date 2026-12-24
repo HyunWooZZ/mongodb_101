@@ -1,0 +1,37 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L6-1:
+  review: |
+    Secondaries pull: each one tails the oplog of its sync source and applies the entries in order.
+    An election starts when a secondary has not heard from the primary for electionTimeoutMillis (10 s by default).
+    A primary that steps down on purpose hands over at once, which is why planned maintenance hurts far less than a crash.
+
+L6-2:
+  hints:
+    - "insertOne succeeds both times. What makes the two documents different, and which field in them is the same?"
+    - "MongoDB can refuse a second document for the same payment, if you tell it what 'the same' means. Look at unique indexes and at the _id field: https://www.mongodb.com/docs/manual/core/index-unique/"
+    - "Ideas. (1) Use the payment ID as _id: it is always unique, and needs no further index. (2) Keep the ObjectId and create a unique index on paymentId before you serve requests. (3) An upsert that filters on the payment ID and only sets fields on insert; without a unique index, two at the same moment can still both insert. For 1 and 2, decide what a duplicate key error means for the game server's question 'is it paid?'."
+    - "Last resort, the contract and the Java you need. Done when: a payment ID can exist only once; and asking again about a stored payment is answered OK. Java: a duplicate key makes insertOne throw com.mongodb.MongoWriteException; ErrorCategory.fromErrorCode(e.getError().getCode()) == ErrorCategory.DUPLICATE_KEY tells it apart. Every other exception must still leave the method."
+  review: |
+    A request can be asked twice, so its effect must be the same when it runs twice: it is idempotent.
+    The payment ID comes from the game server and stays the same when it asks again, so it is the right key.
+    A duplicate key error is good news here: the payment is stored. Answering "error" would make the game server ask forever.
+
+L6-3:
+  hints:
+    - "While the secondaries are down, your service keeps confirming payments. How many members have them?"
+    - "Read about the write concern and what happens to writes that only the old primary had: https://www.mongodb.com/docs/manual/core/replica-set-rollbacks/"
+    - "Two settings at the top of the file decide this. One says how many members must have a write before you hear 'done'. The other says what the driver does when the primary disappears in the middle of a write. What are the defaults of both today?"
+    - "Last resort, the contract. Done when: a payment is confirmed only after a majority of the members has it; a write that hits a failover is tried again by the driver; and an exception is never answered with OK. Removing the previous owner's two lines gives you the driver's defaults."
+  review: |
+    With w: 1 the primary confirms alone. The new primary never saw those payments, so when the old one returns it rolls them back into files under /data/db/.../rollback, where no application looks.
+    With w: "majority" your service had to wait while the secondaries were down. That wait is the promise: a payment that a majority has survives every election.
+    Retryable writes let the driver repeat a write once on the new primary, and the server recognizes the repetition. They do not cover the game server's own repetition, which is why L6-2 came first.
+
+L6-4:
+  review: |
+    1. Unknown. It may be stored, and may still be rolled back. Ask again with the same payment ID: that is safe because the write is idempotent.
+    2. They prevent duplicates from the driver's own single retry of one operation. They know nothing about a new insertOne call that your code or a client makes for the same payment.
+    3. j: true waits until the primary has the write in its on-disk journal, so it survives a restart of that server. The election still picks a member that never had the write, and the old primary rolls it back.

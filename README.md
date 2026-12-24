@@ -2,7 +2,7 @@
 
 Learn MongoDB by keeping a game studio's operational database correct while it fails around you.
 
-You join **Partition Studio** as the owner of its operational database: players, inventories, matches, and payments. quest plays the game servers and sends requests to your code, while it injects real failures: the primary crashes, secondaries freeze, a request arrives twice. A referee compares every answer you gave with what the database holds, and grades you against explicit SLOs.
+You join **Partition Studio** as the owner of its operational database: players, inventories, matches, and payments. quest plays the game servers and sends requests to your code, while it injects real failures: the primary crashes, a member falls behind, a request arrives twice. A referee compares every answer you gave with what the database holds, and grades you against explicit SLOs.
 
 - **Book + today's practice.** Levels follow *MongoDB: The Definitive Guide* (3rd ed.), then add what changed since.
 - **You write the code, without AI.** Java where application code is the lesson, `mongosh` scripts where the database is. Starters have `TODO`s with questions; hints point to concepts, never to answers.

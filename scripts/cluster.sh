@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Creates or removes the lab: k3s (through k3d) and the replica set "studio".
+#
+#   scripts/cluster.sh up      create everything and wait until it is ready
+#   scripts/cluster.sh down    delete the cluster and all its data
+#   scripts/cluster.sh status  show the pods and the members' states
+#   scripts/cluster.sh start <component>
+#                              start a component that only some levels need
+#                              (they list it under `needs:` in level.yaml)
+#
+# Linux only (Codespaces, GitHub Actions). On a Mac, scripts/dev-lab.sh runs a
+# replica set in Docker for work on Mongo Quest itself.
+set -euo pipefail
+
+CLUSTER=mongo-quest
+NS=mongo
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+up() {
+  if ! k3d cluster list "$CLUSTER" >/dev/null 2>&1; then
+    # Host networking: members listen on this machine's localhost, with no
+    # Docker port proxy in between. A proxy accepts connections even while a
+    # member is down, and clients cannot tell that from a server that hangs.
+    k3d cluster create "$CLUSTER" \
+      --network host \
+      --no-lb \
+      --k3s-arg "--disable=traefik@server:0" \
+      --k3s-arg "--disable=metrics-server@server:0" \
+      --wait
+  else
+    # The cluster survives a stopped Codespace, but its containers do not
+    # restart on their own. Starting a running cluster is a no-op.
+    k3d cluster start "$CLUSTER" --wait
+  fi
+  wait_for_api
+  kubectl get namespace "$NS" >/dev/null 2>&1 || kubectl create namespace "$NS"
+  kubectl -n "$NS" create configmap scripts --dry-run=client -o yaml \
+    --from-file="$ROOT/scripts/member.sh" --from-file="$ROOT/scripts/initiate.js" | kubectl -n "$NS" apply -f - >/dev/null
+  kubectl -n "$NS" apply -f "$ROOT/k8s/mongo.yaml"
+  echo "Waiting for the replica set (the first start downloads MongoDB)..."
+  kubectl -n "$NS" rollout status statefulset/mongo --timeout=300s
+  kubectl -n "$NS" exec mongo-0 -- mongosh --quiet --port 27017 /scripts/initiate.js
+  echo "MongoDB is ready: mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=studio"
+}
+
+# wait_for_api waits up to 2 minutes for the API server and the node.
+wait_for_api() {
+  local deadline=$((SECONDS + 120))
+  until kubectl get --raw=/readyz >/dev/null 2>&1; do
+    if ((SECONDS > deadline)); then
+      echo "The Kubernetes API server is not ready after 2 minutes. Try: make down && make up" >&2
+      return 1
+    fi
+    sleep 1
+  done
+  kubectl wait node --all --for=condition=Ready --timeout=120s >/dev/null
+}
+
+status() {
+  kubectl -n "$NS" get pods -o wide
+  # Any member can describe the others.
+  for i in 0 1 2; do
+    kubectl -n "$NS" exec "mongo-$i" -- timeout 5 mongosh --quiet --port $((27017 + i)) \
+      --eval 'rs.status().members.forEach(m => print(m.name, m.stateStr))' 2>/dev/null && return
+  done
+  echo "no member answered" >&2
+  return 1
+}
+
+start() {
+  echo "unknown component '${1:-}' (none exist yet)" >&2
+  return 2
+}
+
+case "${1:-}" in
+  up) up ;;
+  down) k3d cluster delete "$CLUSTER" ;;
+  status) status ;;
+  start) start "${2:-}" ;;
+  *)
+    echo "usage: scripts/cluster.sh up | down | status | start <component>" >&2
+    exit 2
+    ;;
+esac
