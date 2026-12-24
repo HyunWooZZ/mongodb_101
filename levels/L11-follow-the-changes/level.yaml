@@ -1,0 +1,106 @@
+id: L11
+act: 4
+title: Follow the Changes
+book: "Since the book: change streams (introduced in MongoDB 3.6)"
+guide: docs/levels/L11-follow-the-changes.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the finance team:
+  - Every purchase shows up in the players' totals, exactly once.
+  - The shop does not have to know who is listening.
+
+quests:
+  - id: L11-1
+    type: tutorial
+    title: Listen to a collection
+    points: 10
+    goal: |
+      Open a change stream in one shell and write in another. Stop listening, let something
+      happen, and go on from where you were. Commands are in the guide.
+    read: ["1. A change stream"]
+    predict: ["L11-1 Prediction"]
+    answer: ["L11-1 Observation"]
+
+  - id: L11-2
+    type: mission
+    title: The totals that shrink at every restart
+    points: 40
+    goal: |
+      Your program follows the shop's purchases and adds them up per player. It crashes three
+      times while the shop is open, and is started again each time. At the end every purchase must be
+      counted once: also those that were made while the program was down, and those it was working
+      on when it died.
+    read: ["2. Where was I?", "3. Two writes, one crash"]
+    predict: ["L11-2 Prediction"]
+    run:
+      kind: changes
+      program: ./levels/L11-follow-the-changes/follower
+      purchases: 1200
+      rate: 120
+      players: 400
+      seed: 112
+      catch_up: 60s
+    chaos:
+      # The first crash comes before most programs have saved anything.
+      - {at: 700ms, action: kill_instance, target: 0}
+      - {at: 1200ms, action: start_instance, target: 0}
+      - {at: 3500ms, action: kill_instance, target: 0}
+      - {at: 4s, action: start_instance, target: 0}
+      - {at: 6s, action: kill_instance, target: 0}
+      - {at: 6500ms, action: start_instance, target: 0}
+    slos: &changes
+      - sli: missed_changes
+        op: "<="
+        target: 0
+        unit: purchases
+        why: Nobody notices a purchase that is missing from a total. That is what makes it dangerous.
+      - sli: repeated_changes
+        op: "<="
+        target: 0
+        unit: purchases
+        why: Players with high totals get a gift. Counting twice gives gifts away.
+      - sli: wrong_amounts
+        op: "<="
+        target: 0
+        unit: players
+        why: The number of purchases can be right while the sum belongs to others.
+
+  - id: L11-3
+    type: boss
+    title: Crash, restart, crash, failover
+    points: 50
+    goal: |
+      Now the program crashes five times, and in between the primary does too. The new primary has
+      to continue the stream where the old one stopped. The same promise holds.
+    read: ["4. What survives a failover"]
+    predict: ["L11-3 Prediction"]
+    answer: ["L11-3 Retrospective"]
+    run:
+      kind: changes
+      program: ./levels/L11-follow-the-changes/follower
+      purchases: 3000
+      rate: 120
+      players: 400
+      seed: 113
+      catch_up: 60s
+    chaos:
+      - {at: 2s, action: kill_instance, target: 0}
+      - {at: 2500ms, action: start_instance, target: 0}
+      - {at: 4s, action: kill_instance, target: 0}
+      - {at: 4500ms, action: start_instance, target: 0}
+      - {at: 6s, action: crash_primary}
+      - {at: 7s, action: kill_instance, target: 0}
+      - {at: 7500ms, action: start_instance, target: 0}
+      - {at: 20s, action: kill_instance, target: 0}
+      - {at: 20500ms, action: start_instance, target: 0}
+      - {at: 22s, action: kill_instance, target: 0}
+      - {at: 22500ms, action: start_instance, target: 0}
+    slos: *changes
+
+  - id: L11-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L11-4 Quiz 1", "L11-4 Quiz 2", "L11-4 Quiz 3"]

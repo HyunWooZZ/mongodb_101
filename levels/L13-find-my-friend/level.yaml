@@ -1,0 +1,64 @@
+id: L13
+act: 4
+title: Find My Friend
+book: "Since the book: search and vector search (self-managed since 2026)"
+guide: docs/levels/L13-find-my-friend.md
+notes: NOTES.md
+needs: [search]
+
+sla: |
+  Our promise to the players:
+  - You find your friend, even if you cannot spell the name.
+  - The team mates we suggest play like you, and are awake when you are.
+
+quests:
+  - id: L13-1
+    type: tutorial
+    title: What an index makes of a name
+    points: 10
+    goal: |
+      Create a search index, search with and without typing errors, and look at the scores.
+      Commands are in the guide.
+    read: ["1. Two kinds of index", "2. Searching for words"]
+    predict: ["L13-1 Prediction"]
+    answer: ["L13-1 Observation"]
+
+  - id: L13-2
+    type: mission
+    title: Typing errors and kindred spirits
+    points: 50
+    goal: |
+      The friends page has two searches. One finds a player by name, and most people mistype it.
+      The other one suggests team mates who play alike and live in the same region, and it often
+      shows only two or three. Give both the right index and the right query. Neither may read
+      the whole collection.
+    read: ["2. Searching for words", "3. Searching for neighbours", "4. Filter before, not after"]
+    predict: ["L13-2 Prediction"]
+    run:
+      kind: search
+      indexes: levels/L13-find-my-friend/indexes.js
+      queries: levels/L13-find-my-friend/queries.js
+      players: 5000
+      searches: 60
+      seed: 132
+    slos:
+      - sli: name_recall
+        op: ">="
+        target: 0.9
+        why: Whoever does not find a friend at the second try does not try again.
+      - sli: match_recall
+        op: ">="
+        target: 0.9
+        why: A list of two strangers is not a list of the ten who fit best.
+      - sli: documents_per_search
+        op: "<="
+        target: 50
+        unit: documents
+        why: Comparing with every player gives perfect answers, and gets slower with every new one.
+
+  - id: L13-3
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L13-3 Quiz 1", "L13-3 Quiz 2", "L13-3 Quiz 3"]

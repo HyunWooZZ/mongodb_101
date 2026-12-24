@@ -1,0 +1,46 @@
+# L13's search lab: a mongod on localhost:29017 (user quest, password quest)
+# and mongot beside it. Levels start it with `needs: [search]`. Its data goes
+# away with the pod: every quest makes its own.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: search}
+  template:
+    metadata:
+      labels: {app: search}
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      terminationGracePeriodSeconds: 5
+      containers:
+        - name: mongod
+          image: mongo:9.0.9
+          command: ["bash", "/scripts/search.sh", "29017"]
+          readinessProbe:
+            exec: {command: ["test", "-e", "/tmp/search-ready"]}
+            periodSeconds: 1
+          resources:
+            requests: {memory: 400Mi, cpu: 200m}
+            limits: {memory: 900Mi}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+        - name: mongot
+          image: mongodb/mongodb-community-search:1.80.0
+          # It ends when it cannot log in yet, and Kubernetes starts it again.
+          command: ["sh", "/scripts/mongot.sh", "29017"]
+          readinessProbe:
+            httpGet: {host: localhost, port: 29080, path: /health}
+            periodSeconds: 2
+          resources:
+            requests: {memory: 500Mi, cpu: 200m}
+            limits: {memory: 1200Mi}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+      volumes:
+        - name: scripts
+          configMap: {name: scripts}

@@ -33,22 +33,26 @@ func (r *Runner) script(ctx context.Context, path string, timeout time.Duration)
 // scriptAt runs a script against the database studio at uri. command makes a
 // command that runs a shell script, with standard input, where uri works.
 func (r *Runner) scriptAt(ctx context.Context, path string, timeout time.Duration, uri string, command func(context.Context, string) *exec.Cmd) (ok bool, err error) {
-	f, err := os.Open(filepath.Join(r.Root, path))
+	b, err := os.ReadFile(filepath.Join(r.Root, path))
 	if err != nil {
 		return false, err
 	}
-	defer f.Close()
 	r.printf("📜 Running %s\n", path)
+	w := &prefixWriter{prefix: "   ", out: r.Out}
+	defer w.flush()
+	return r.mongosh(ctx, b, w, timeout, uri, command)
+}
+
+// mongosh runs source and writes what it prints to out.
+func (r *Runner) mongosh(ctx context.Context, source []byte, out io.Writer, timeout time.Duration, uri string, command func(context.Context, string) *exec.Cmd) (ok bool, err error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	// mongosh reads the script from a file, not from standard input: only
 	// then does it stop at the first error and say so in its exit status.
 	uri = strings.Replace(uri, "/?", "/studio?", 1)
 	cmd := command(ctx, fmt.Sprintf(`cat >/tmp/script.js && exec mongosh --quiet "%s" /tmp/script.js`, uri))
-	w := &prefixWriter{prefix: "   ", out: r.Out}
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = f, w, w
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = bytes.NewReader(source), out, out
 	err = cmd.Run()
-	w.flush()
 	var exit *exec.ExitError
 	switch {
 	case ctx.Err() != nil:

@@ -41,7 +41,9 @@ quest (게임 클라이언트) ── stdin으로 요청 ──▶ 학습자 프
 | MongoDB | 공식 `mongo:9.0.9` 이미지와 일반 StatefulSet | MongoDB 오퍼레이터는 Community에 레플리카 셋만 제공한다(1.17.0에서 `type`이 `ReplicaSet`만 허용함을 확인). Percona 오퍼레이터는 샤딩이 되지만 기본 이미지가 Percona Server 8.3이다 |
 | 주소 | 멤버들이 호스트 네트워크를 쓴다: `localhost:27017`, `27018`, `27019` | 드라이버는 레플리카 셋 설정에 적힌 이름으로 접속하므로, 그 이름이 Pod 안과 터미널에서 모두 통해야 한다 |
 | 감독 스크립트 | `scripts/member.sh`가 `mongod`를 띄우고 죽으면 다시 띄운다 | PID 1인 `mongod`는 컨테이너 안에서 보낸 SIGSTOP을 무시한다. 자꾸 죽는 컨테이너는 Kubernetes가 점점 늦게 살린다 |
-| 선택 구성 요소 | 필요한 레벨에서만 띄운다(`needs:`) | 샤드 클러스터, 접근 제어 클러스터, `mongot`을 한꺼번에 띄울 필요가 없다 |
+| 선택 구성 요소 | 필요한 레벨에서만 띄운다(`needs:`) | 샤드 클러스터와 검색 서버를 모든 레벨에서 띄울 필요는 없다 |
+
+지금까지의 선택 구성 요소는 `sharded`(샤드 두 개와 mongos, 약 670MB)와 `search`(사용자가 있는 `mongod`와 `mongot`, 약 700MB)다.
 
 ### 장애를 공정하게 만들기
 

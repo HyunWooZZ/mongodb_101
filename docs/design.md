@@ -43,7 +43,9 @@ Java is used where application code is the lesson (races, retries, sessions, tra
 | MongoDB | Official `mongo:9.0.9` image, plain StatefulSets | MongoDB's operator offers replica sets only for Community (its `type` field allows just `ReplicaSet`, checked in 1.17.0). Percona's operator shards, but its default image is Percona Server 8.3 |
 | Addresses | Members share the host network: `localhost:27017`, `27018`, `27019` | Drivers connect to the names in the replica set config, so those names must work inside pods and on the host alike |
 | Supervisor | `scripts/member.sh` runs `mongod` and restarts it when it dies | `mongod` as PID 1 ignores SIGSTOP from inside its container, and a container that crashes repeatedly runs into Kubernetes' restart back-off |
-| Optional pieces | Started only by levels that need them (`needs:`) | A sharded cluster, a cluster with access control, and `mongot` do not all have to fit at once |
+| Optional pieces | Started only by levels that need them (`needs:`) | A sharded cluster and a search server do not have to run for every level |
+
+The optional pieces so far: `sharded` (two shards and a mongos, about 670 MB) and `search` (a `mongod` with users and `mongot`, about 700 MB).
 
 ### Making failures fair
 
