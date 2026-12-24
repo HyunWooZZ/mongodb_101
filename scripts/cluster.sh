@@ -46,7 +46,8 @@ up() {
 load_scripts() {
   kubectl -n "$NS" create configmap scripts --dry-run=client -o yaml \
     --from-file="$ROOT/scripts/member.sh" --from-file="$ROOT/scripts/initiate.js" \
-    --from-file="$ROOT/scripts/sharded.sh" | kubectl -n "$NS" apply -f - >/dev/null
+    --from-file="$ROOT/scripts/sharded.sh" --from-file="$ROOT/scripts/search.sh" \
+    --from-file="$ROOT/scripts/mongot.sh" | kubectl -n "$NS" apply -f - >/dev/null
 }
 
 # wait_for_api waits up to 2 minutes for the API server and the node.
@@ -82,8 +83,14 @@ start() {
       kubectl -n "$NS" rollout status deployment/sharded --timeout=180s >/dev/null
       echo "The sharded cluster is ready: mongodb://localhost:28017"
       ;;
+    search)
+      load_scripts
+      kubectl -n "$NS" apply -f "$ROOT/k8s/search.yaml" >/dev/null
+      kubectl -n "$NS" rollout status deployment/search --timeout=300s >/dev/null
+      echo "Search is ready: mongodb://quest:quest@localhost:29017/?authSource=admin"
+      ;;
     *)
-      echo "unknown component '${1:-}' (known: sharded)" >&2
+      echo "unknown component '${1:-}' (known: sharded, search)" >&2
       return 2
       ;;
   esac

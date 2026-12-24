@@ -34,9 +34,9 @@ Status: ⬜ planned · 🚧 in progress · ✅ playable and verified in CI
 
 | Level | You learn | Graded by | Must fail |
 |---|---|---|---|
-| ⬜ L11 Follow the Changes | Change streams, resume tokens, idempotent effects | Changes missed or applied twice after a crash | No resume token; saving the token before the effect |
-| ⬜ L12 A Million Heartbeats | Time series collections, granularity, expiry | Storage size, wrong windows, data past its retention | One plain document per heartbeat |
-| ⬜ L13 Find My Friend | Full-text and vector search with `mongot` | Recall against exact answers | A regular expression scan; a vector index without its filter field |
+| ✅ L11 Follow the Changes | Change streams, resume tokens, idempotent effects | Changes missed or applied twice after a crash | No resume token; saving the token before the effect, or after it |
+| ✅ L12 A Million Heartbeats | Time series collections, granularity, expiry | Storage size, documents read, retention, wrong windows | One plain document per heartbeat; no meta field; no index inside it; a report without the silent windows |
+| ✅ L13 Find My Friend | Full-text and vector search with `mongot` | Recall against exact answers, documents read | A regular expression; a filter after the vector search; comparing with every player |
 
 ## Act 5 · Platform owner
 

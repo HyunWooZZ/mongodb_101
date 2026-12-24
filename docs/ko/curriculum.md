@@ -34,9 +34,9 @@
 
 | 레벨 | 배우는 것 | 채점 기준 | 떨어져야 하는 답 |
 |---|---|---|---|
-| ⬜ L11 Follow the Changes | 체인지 스트림, resume token, 멱등 효과 | 크래시 뒤 놓치거나 두 번 적용한 변경 | resume token 없음, 효과보다 먼저 저장한 토큰 |
-| ⬜ L12 A Million Heartbeats | 시계열 컬렉션, granularity, 만료 | 저장 용량, 틀린 윈도, 보존 기간이 지난 데이터 | 하트비트마다 일반 문서 하나 |
-| ⬜ L13 Find My Friend | `mongot` 전문 검색과 벡터 검색 | 정확한 답 대비 재현율 | 정규식 전체 스캔, 필터 필드가 빠진 벡터 인덱스 |
+| ✅ L11 Follow the Changes | 체인지 스트림, resume token, 멱등 효과 | 크래시 뒤 놓치거나 두 번 적용한 변경 | resume token 없음, 효과보다 먼저 또는 나중에 저장한 토큰 |
+| ✅ L12 A Million Heartbeats | 시계열 컬렉션, granularity, 만료 | 저장 용량, 읽은 문서 수, 보존 기간, 틀린 윈도 | 하트비트마다 일반 문서 하나, 메타 필드 없음, 메타 필드 안의 인덱스 없음, 침묵한 구간이 빠진 보고서 |
+| ✅ L13 Find My Friend | `mongot` 전문 검색과 벡터 검색 | 정확한 답 대비 재현율, 읽은 문서 수 | 정규식, 벡터 검색 뒤에 거르기, 모든 플레이어와 비교하기 |
 
 ## Act 5 · 플랫폼 오너
 

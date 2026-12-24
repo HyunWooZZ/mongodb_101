@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
@@ -23,7 +24,12 @@ func (r *Runner) profiled(ctx context.Context, ns string, do func() error) (docs
 	if err != nil {
 		return 0, err
 	}
-	db := client.Database(name)
+	return profiledOn(ctx, client.Database(name), filter, do)
+}
+
+// profiledOn does the same on any database that is not sharded. filter picks
+// the profile's entries.
+func profiledOn(ctx context.Context, db *mongo.Database, filter bson.D, do func() error) (docs int64, err error) {
 	level := func(n int) error {
 		return db.RunCommand(ctx, bson.D{{Key: "profile", Value: n}}).Err()
 	}

@@ -1,0 +1,25 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L13-1:
+  review: |
+    An ordinary index is sorted by the text as it is. It finds the exact name and its beginning, with the same capital letters. Everything else has to look at all entries.
+    A search index cuts text into words and stores them in lower case. A fuzzy search accepts words that are one or two changes away, and gives them a lower score.
+
+L13-2:
+  hints:
+    - "The two searches fail for different reasons. For names, ask what the index knows about a word that is almost right. For team mates, count how many results are left after the $match."
+    - "Read about the text operator and its fuzzy option, and about pre-filtering in $vectorSearch: https://www.mongodb.com/docs/vector-search/query/aggregation-stages/vector-search-stage/"
+    - "Names: a search index with the field name as a string, and a $search stage with a fuzzy text search. Team mates: the filter has to happen inside $vectorSearch, and for that the vector index has to know the field."
+    - "The contract. Done when: findByName starts with $search, and accepts at least one edit; the vector index lists region as a field of type filter; and $vectorSearch has the region in its own filter option. Ask it for eleven, because the player is one of them. In mongosh: createSearchIndex(name, { mappings: { dynamic: false, fields: { name: { type: \"string\" } } } })."
+  review: |
+    Swapping two letters is one edit for the fuzzy search, so the right name comes out on top.
+    A $match after $vectorSearch can only take away. Of the eleven best in the world about a quarter live in the right region, and the others who would have fitted were never returned. With the region in the filter, the search looks for the best eleven of that region.
+    A scan with exact distances would have had perfect recall. It reads every player for every search, which is what the index is there to avoid.
+
+L13-3:
+  review: |
+    1. It is the number of neighbours the search looks at before it picks the best. More of them find more of the true neighbours, and take longer. Ten to twenty times the limit is a good start.
+    2. mongot follows the changes of the collection and updates its index a moment later. The search is eventually consistent. For "my own name" read the document itself.
+    3. For exact values and beginnings: an ID, an e-mail address, a code. It is always up to date, works in transactions, and needs no second program.
