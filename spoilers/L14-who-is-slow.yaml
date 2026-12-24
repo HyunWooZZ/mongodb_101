@@ -1,0 +1,32 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L14-1:
+  review: |
+    currentOp shows what runs at this moment, so a query of 40 ms is hard to catch there. A hanging one is easy.
+    The profiler and the log keep slow operations, with what they read and which plan they used.
+    The counters only add up. They are cheap to read all the time, and two readings a second apart tell you what happened in between.
+
+L14-2:
+  hints:
+    - "The number of queries says how many people play. Look for numbers that say how the server answers them."
+    - "Three places: serverStatus().metrics.queryExecutor counts scans of whole collections. The $currentOp stage also lists sessions that have a transaction open and do nothing. rs.status() has the time of the last operation of every member."
+    - "For scans, compare two readings, as the old code did. For the other two, one reading is enough, and you need a limit. Try each of them by hand on a quiet system first, to see what normal looks like."
+    - "The contract. Done when: missing_index depends on metrics.queryExecutor.collectionScans.total going up; long_transaction on $currentOp with idleSessions: true (in the database admin) and transaction.timeOpenMicros; and replication_lag on the primary's optimeDate minus the oldest one of the secondaries. No condition may use the number of operations."
+  review: |
+    All three are causes, or close to one. Their healthy value is zero, so the limit is easy to choose, and a busy evening does not change it.
+    The forgotten transaction does nothing at all. In any list of slow operations it is missing, and that is why it needs a look of its own.
+    A name in the alarm is half of the repair: the person on call knows where to look first.
+
+L14-3:
+  review: |
+    Missing: somebody who runs it when the server is down as well, a history to compare with, a rule for how long a problem must last, and a way to reach a person.
+    An exporter turns serverStatus and replSetGetStatus into metrics, Prometheus keeps and evaluates them, and an alert manager groups and sends the alarms.
+    A good first set: no primary for 30 seconds, a secondary more than 60 seconds behind for 5 minutes, and disk more than 80% full.
+
+L14-4:
+  review: |
+    1. It follows the number of players, which is no problem. Yet it is the first graph to look at when something else has raised the alarm.
+    2. It holds what it has changed, so others wait or get write conflicts, and the server has to keep old versions of the data for it. That fills the cache.
+    3. Reads from it are ten minutes old. And it can hardly help in an election: if the others fail, ten minutes of writes are missing or have to be caught up first. Writes with a majority may already have to wait for it.

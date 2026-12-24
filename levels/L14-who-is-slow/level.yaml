@@ -1,0 +1,67 @@
+id: L14
+act: 5
+title: Who Is Slow?
+book: "Ch. 18, 22 Seeing What Your Application Is Doing, Monitoring MongoDB"
+guide: docs/levels/L14-who-is-slow.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the team on call:
+  - When we wake you up, something is wrong, and we say what.
+  - When something is wrong, we wake you up.
+
+quests:
+  - id: L14-1
+    type: tutorial
+    title: Watch it work
+    points: 10
+    goal: |
+      Look at running operations, at the profiler, and at the server's counters, and catch a slow
+      query in each of them. Commands are in the guide.
+    read: ["1. Three places to look"]
+    predict: ["L14-1 Prediction"]
+    answer: ["L14-1 Observation"]
+
+  - id: L14-2
+    type: mission
+    title: The boy who cried wolf
+    points: 40
+    goal: |
+      The studio's watchman raises the alarm every Friday night, when many people play and nothing
+      is wrong. On Tuesday a query without an index, a forgotten transaction, and a secondary that
+      was minutes behind went by without a word. Teach it to name these three, and to be quiet
+      otherwise.
+    read: ["2. Causes, not volume", "3. Where each problem shows"]
+    predict: ["L14-2 Prediction"]
+    run:
+      kind: watch
+      script: levels/L14-who-is-slow/watch.js
+      phases: [spike, missing_index, long_transaction, quiet, replication_lag]
+    slos:
+      - sli: missed_incidents
+        op: "<="
+        target: 0
+        unit: incidents
+        why: An incident that nobody names is found by the players.
+      - sli: false_alarms
+        op: "<="
+        target: 0
+        unit: phases
+        why: After three false alarms people stop getting up.
+
+  - id: L14-3
+    type: exploration
+    title: From a script to a system
+    points: 10
+    goal: |
+      A script that somebody has to run is not monitoring. Compare it with what an exporter and an
+      alert manager do, and decide what the studio should have.
+    read: ["4. Who watches the watchman?"]
+    answer: ["L14-3 Exploration"]
+
+  - id: L14-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L14-4 Quiz 1", "L14-4 Quiz 2", "L14-4 Quiz 3"]
