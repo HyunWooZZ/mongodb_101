@@ -1,0 +1,15 @@
+.DS_Store
+bin/
+.quest/
+ledger*.csv
+# The learner's record. `quest save` commits it on purpose (git add -f), for
+# pushing to the learner's own repository; it never belongs in the course.
+record/
+
+# Gradle
+.gradle/
+.kotlin/
+build/
+
+# Local settings of coding assistants
+.claude/

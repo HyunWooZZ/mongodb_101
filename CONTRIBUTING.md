@@ -1,0 +1,41 @@
+# Contributing
+
+This page is for people who build Mongo Quest. Learners do not need it.
+
+## A level is done when CI proves it fair
+
+- Before you build a level, write its wrong answers in the **Must fail** column of the [level map](docs/curriculum.md).
+- Each wrong answer becomes a variant under `solutions/<level>/<variant>/` on the `solutions` branch. It mirrors the level's layout and is copied over it.
+- `solutions/<level>/expect.txt` says what each variant must do: `<variant> <quest-id> pass|fail`. `starter` is the code as shipped.
+- `scripts/verify-level.sh <level>` plays them all.
+
+Prefer SLIs that do not depend on how fast the machine is. If a wrong variant passes now and then, change the failure or the SLI, not the target.
+
+## Rules for levels
+
+- **Quest IDs never change.** Learners' records and notes are keyed by them. A new quest takes the next free number.
+- **`quest show` is the one page to work from.** The goal in `level.yaml` says what happens and what must hold. A `TODO(L6-2)` marks a place and asks a question. The guide holds ideas and commands.
+- **Hints and reviews live in `spoilers/`**, so nobody meets them by accident.
+- **No bad habits outside the lesson.** A starter contains only the mistakes its level is about. Reference solutions are written as for work.
+- **Show order with a timeline** wherever the order of events is the point.
+- A new kind of run is a type that implements `RunSpec`, in its own `internal/quest/actN_*.go`. Changes to such a file play only that act's levels.
+
+## Pull requests
+
+- Titles follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), with a level or a part as scope: `feat(L6): …`, `fix(lab): …`. At most 72 characters.
+- One pull request per act. Pull requests are squash-merged, so the title and description are what the history keeps.
+- If a pull request changes a level and its solution, push the solution to `solutions-pr/<your branch>`, branched from `solutions`. CI uses it for that pull request, and the `solutions-pr` workflow merges it into `solutions` afterwards.
+- The check `verified` must be green. `scripts/ci-levels.sh` picks the levels that a change can affect; when you change its rules, add a case to `scripts/ci-levels_test.sh`.
+
+## Working on a Mac
+
+The k3s lab needs Linux. For work on the engine and on levels that need only the replica set:
+
+```bash
+scripts/dev-lab.sh up                      # three members in one Docker container
+make build
+QUEST_DEV_LAB=1 bin/quest check L6-2
+scripts/dev-lab.sh down
+```
+
+Members run under the same `scripts/member.sh` as in the lab, so failures work the same way. CI on k3s has the last word.

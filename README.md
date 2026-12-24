@@ -1,0 +1,49 @@
+# Mongo Quest
+
+Learn MongoDB by keeping a game studio's operational database correct while it fails around you.
+
+You join **Partition Studio** as the owner of its operational database: players, inventories, matches, and payments. quest plays the game servers and sends requests to your code, while it injects real failures: the primary crashes, secondaries freeze, a request arrives twice. A referee compares every answer you gave with what the database holds, and grades you against explicit SLOs.
+
+- **Book + today's practice.** Levels follow *MongoDB: The Definitive Guide* (3rd ed.), then add what changed since.
+- **You write the code, without AI.** Java where application code is the lesson, `mongosh` scripts where the database is. Starters have `TODO`s with questions; hints point to concepts, never to answers.
+- **Real failures, real replica set.** MongoDB 9.0 runs on k3s, and boss fights kill `mongod` while your code runs.
+
+A sibling of [Kafka Quest](https://github.com/HyunWooZZ/kafka_101) and [Spark Quest](https://github.com/HyunWooZZ/spark_101).
+
+> **Status: under construction.** The [level map](docs/curriculum.md) shows which levels are playable. A level counts as playable once CI has shown that its starter and its wrong variants fail and its reference solution passes.
+
+## Start
+
+1. Open this repository in **GitHub Codespaces** (Code → Codespaces → Create), on the 4-core machine.
+2. Wait for the setup to finish.
+3. In the terminal:
+
+```bash
+quest doctor     # is the lab healthy?
+quest status     # levels and progress
+quest show       # what to do now
+```
+
+`quest show` is the page to work from. It says what to read, what to predict, where your code goes, and what passes. Then run `quest check <quest>`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `quest status` | Levels, quests, score |
+| `quest show [id]` | What to do in a quest; without an ID, the quest you are on. `--full` adds the SLA and why each SLO has its target |
+| `quest check <id>` | Build, run, inject failures, and grade |
+| `quest hint <id>` | Reveal the next hint (costs points when you pass) |
+| `quest reset <level>` | Restore a level's starter code (`--notes` resets notes too) |
+| `quest doctor` | Diagnose the lab |
+| `quest pledge` | Declare a no-AI run (shown as a badge) |
+| `quest save` | Commit your record (`record/`) to push to your own fork |
+| `make up` / `make down` / `make status` | Start, delete, inspect the lab |
+
+Grading happens on your machine, and nothing is sent anywhere.
+
+## Design
+
+[How it works](docs/design.md) · [Level map](docs/curriculum.md) · 한국어: [설계](docs/ko/design.md), [레벨 맵](docs/ko/curriculum.md)
+
+Reference solutions live on the `solutions` branch. Look only after you pass. To work on Mongo Quest itself, see [CONTRIBUTING](CONTRIBUTING.md).

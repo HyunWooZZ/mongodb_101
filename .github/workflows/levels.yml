@@ -1,0 +1,158 @@
+# Proves that levels are fair: on the real lab (k3s and MongoDB), the starter
+# code and every wrong variant must fail, and the reference solution must
+# pass. Reference solutions live on the `solutions` branch.
+#
+# Only levels that a change can affect are played (scripts/ci-levels.sh), one
+# job per act. To play some by hand:
+#   gh workflow run levels.yml --ref <branch> -f levels=L6-the-primary-is-gone
+name: levels
+
+on:
+  pull_request:
+  # Everything, once a week (Sunday 04:23 in Seoul): images, Maven artifacts,
+  # and runner updates break levels without any change here.
+  schedule:
+    - cron: "23 19 * * 6"
+  workflow_dispatch:
+    inputs:
+      levels:
+        description: "Level directories to play, comma-separated, or 'all'"
+        default: all
+
+# A new push to a pull request makes its running check obsolete.
+concurrency:
+  group: levels-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      jobs: ${{ steps.pick.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Pick levels
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          INPUT: ${{ inputs.levels }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            jobs=$(scripts/ci-levels.sh "$BASE" HEAD)
+          else
+            jobs=$(scripts/ci-levels.sh --list "${INPUT:-all}")
+          fi
+          echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+          echo "Levels to play: \`$jobs\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Scripts and workflows
+        run: |
+          scripts/ci-levels_test.sh
+          shellcheck -S warning scripts/*.sh scripts/hooks/*
+          docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 -color
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Go
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; echo "::error::run gofmt"; exit 1; }
+          go vet ./...
+          go test ./...
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Java
+        run: ./gradlew --console=plain build
+
+  play:
+    needs: test
+    if: needs.test.outputs.jobs != '[]'
+    name: play act ${{ matrix.act }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.test.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v7
+      # `solutions` matches main. A pull request that changes a level and its
+      # solution together pushes the solution to solutions-pr/<its branch>.
+      - name: Fetch reference solutions
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          ref=solutions
+          if git ls-remote --exit-code --heads origin "solutions-pr/$BRANCH" >/dev/null; then
+            ref="solutions-pr/$BRANCH"
+          fi
+          echo "Reference solutions: \`$ref\`" | tee -a "$GITHUB_STEP_SUMMARY"
+          git fetch --depth=1 origin "$ref"
+          git checkout FETCH_HEAD -- solutions
+          git reset -q solutions
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v5
+      # The lab starts while the programs build.
+      - name: Build and start the lab
+        run: |
+          make tools up >lab.log 2>&1 &
+          lab=$!
+          make build
+          wait "$lab" || { cat lab.log; exit 1; }
+          tail -3 lab.log
+          bin/quest doctor
+      - name: Play
+        env:
+          LEVELS: ${{ matrix.levels }}
+        run: |
+          failed=()
+          for level in $LEVELS; do
+            start=$SECONDS
+            scripts/verify-level.sh "$level" || failed+=("$level")
+            echo "- $level: $((SECONDS - start)) s" >> "$GITHUB_STEP_SUMMARY"
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "::error::not fair: ${failed[*]}"
+            exit 1
+          fi
+      - name: Lab state on failure
+        if: failure()
+        run: |
+          scripts/cluster.sh status || true
+          kubectl -n mongo describe pods | tail -60 || true
+          for i in 0 1 2; do
+            echo "::group::mongo-$i"
+            kubectl -n mongo logs "mongo-$i" --tail=20 || true
+            kubectl -n mongo exec "mongo-$i" -- tail -40 "/tmp/member-$i.log" || true
+            echo "::endgroup::"
+          done
+
+  # The one check a pull request needs before it merges.
+  verified:
+    needs: [test, play]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every affected level was played and passed
+        env:
+          TEST: ${{ needs.test.result }}
+          PLAY: ${{ needs.play.result }}
+          JOBS: ${{ needs.test.outputs.jobs }}
+        run: |
+          echo "test: $TEST, play: $PLAY, levels: $JOBS"
+          [ "$TEST" = success ]
+          [ "$PLAY" = success ] || { [ "$PLAY" = skipped ] && [ "$JOBS" = '[]' ]; }
