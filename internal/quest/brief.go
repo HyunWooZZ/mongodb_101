@@ -317,10 +317,15 @@ func wrap(first, rest, text string) string {
 // target, {pct} the target as a percentage. TestLevelFiles wants an entry for
 // every SLI a level uses.
 var plainSLOs = map[string]string{
-	"completed":          "The run finishes without an error",
-	"lost_payments":      "No payment that you confirmed is lost",
-	"duplicate_payments": "No payment is stored twice",
-	"unpaid_payments":    "Every payment is confirmed in the end",
+	"completed":             "The run finishes without an error",
+	"lost_payments":         "No payment that you confirmed is lost",
+	"duplicate_payments":    "No payment is stored twice",
+	"unpaid_payments":       "Every payment is confirmed in the end",
+	"oversold_items":        "Nobody gets an item beyond the stock",
+	"double_served_players": "No player gets two",
+	"broken_promises":       "Every answer matches what the database holds",
+	"unsold_items":          "Nobody is sent away while items are left",
+	"unanswered_requests":   "Every request gets an answer",
 }
 
 // Plain says in plain words what the SLO asks for.
