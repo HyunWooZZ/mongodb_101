@@ -1,0 +1,13 @@
+# variant  quest  expected
+# starter: reads the document, decides, and writes all of it back.
+starter  L2-2  fail
+# repeat: atomic, but a player who asks again gets a second item.
+repeat   L2-2  fail
+# lock: a Java lock around read and write. Right for one instance only.
+lock     L2-2  pass
+lock     L2-3  fail
+# inc: $inc and $push, but the conditions are checked before, in Java.
+inc      L2-3  fail
+# final: one update with both conditions in its filter.
+final    L2-2  pass
+final    L2-3  pass

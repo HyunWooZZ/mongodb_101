@@ -1,0 +1,9 @@
+# variant  quest  expected
+# starter: one index per field.
+starter     L3-2  fail
+# rangefirst: the range before the sort, so both lists sort in memory.
+rangefirst  L3-2  fail
+# perquery: every query is fast, with an index for each of them.
+perquery    L3-2  fail
+# final: equality, sort, range; one index serves both lists.
+final       L3-2  pass

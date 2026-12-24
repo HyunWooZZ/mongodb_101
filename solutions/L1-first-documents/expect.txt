@@ -1,0 +1,9 @@
+# variant   quest  expected
+# starter: an ordered insert stops at the first repeated player.
+starter     L1-2  fail
+# unordered: goes on after a duplicate, but keeps every player's oldest line.
+unordered   L1-2  fail
+# text: the right lines, but dates stay text.
+text        L1-2  fail
+# final: replace or insert, line by line, with real types.
+final       L1-2  pass

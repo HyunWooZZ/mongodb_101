@@ -1,0 +1,7 @@
+# variant  quest  expected
+# starter: all items of a player in one growing array.
+starter  L4-2  fail
+# peritem: one document per item, so a screen reads twenty.
+peritem  L4-2  fail
+# final: items on their own, and the newest twenty with the player.
+final    L4-2  pass

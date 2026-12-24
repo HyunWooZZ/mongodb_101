@@ -1,0 +1,10 @@
+# variant   quest  expected
+# starter: reads every season, and adds to the rows of the run before.
+starter     L5-2  fail
+# computed: right rows, but filters on a calculated season number, so the
+# index does not help and every season is read.
+computed    L5-2  fail
+# merge: replaces rows, but keeps players whose only match was cancelled.
+merge       L5-2  fail
+# final: filters first, and replaces the whole ranking.
+final       L5-2  pass
