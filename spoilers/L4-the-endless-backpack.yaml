@@ -1,0 +1,31 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L4-1:
+  review: |
+    A projection saves network traffic, not reading: the server loads the whole document into its cache to pick out one field.
+    An update of one element also writes the whole document again at the next checkpoint.
+
+L4-2:
+  hints:
+    - "Look at the three requests. Which one runs most often, and which part of the data does it need?"
+    - "Read about the subset pattern and the bucket pattern: https://www.mongodb.com/docs/manual/data-modeling/design-patterns/group-data/"
+    - "Ideas. (1) Subset: every item is a document in its own collection, and the player's document keeps a copy of only the newest 20 and a counter. (2) Buckets: documents of up to 100 items each; look closely at what happens when two threads start a new bucket at once, and where the newest 20 are then. (3) One document per item, with an index that contains everything the screen shows, so that no document is read."
+    - "Last resort, the contract and the Java you need. Done when: no document grows without a limit; the screen needs at most three documents; items that arrive out of order still end up in the right place; and the count includes every item. Java: Updates.pushEach with new PushOptions().sortDocument(...).slice(20) keeps an array sorted and short in one atomic step; Updates.combine puts inc(...) beside it."
+  review: |
+    What belongs on the screen is a small, bounded part of the data, so it can live in the player's document. The full list grows without a limit, so it cannot.
+    $push with $sort and $slice does it in one atomic update: add the item, sort by the time it was found, keep twenty. The order of arrival no longer matters.
+    The price is a second write and a copy that can differ from the original if the program dies between the two. L8 shows how to make two writes one.
+
+L4-3:
+  review: |
+    One way that never stops the game: first ship a version that reads both shapes and writes the new one. A schemaVersion field tells them apart. Each player is then converted the next time they play.
+    A background job converts players who do not come back. It must not overwrite a change made meanwhile: put the old schemaVersion into the filter of its update.
+    Only when no old document is left does the code for the old shape go away. Until then, going back means shipping the previous version, which has to understand the new shape too. So the reading side is always shipped first.
+
+L4-4:
+  review: |
+    1. Embed what is read together and has a limit: the equipment a character wears. Reference what grows without one or is shared: all matches ever played, the guild. How it is read and how far it can grow decide it.
+    2. The copy can be out of date or wrong. It is worth it when reads are far more frequent than writes, and when an old copy does little harm or can be repaired.
+    3. Each read brings 1 MB into the cache and pushes out documents that others need, each change rewrites it, and each secondary does the same work again.

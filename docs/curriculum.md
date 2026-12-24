@@ -9,17 +9,17 @@ Status: ⬜ planned · 🚧 in progress · ✅ playable and verified in CI
 
 | Level | Book | You learn | Graded by | Must fail |
 |---|---|---|---|---|
-| ⬜ L1 First Documents | 1–4 | Documents, BSON types, `_id`, ordered and unordered bulk writes | Missing players, wrong types | An ordered import that stops at the first duplicate; dates and money kept as strings |
-| ⬜ L2 The Limited Drop | 3 | Atomic updates, unique indexes, idempotent requests | Items oversold, players served twice, stock left while buyers were refused | Read, then write; an atomic decrement that a repeated request runs twice |
-| ⬜ L3 The Slow Lobby | 5–6 | Compound indexes, equality-sort-range, covered queries, the cost of an index | Documents examined per document returned, in-memory sorts, number of indexes | One index per field; range before sort; an index for every query |
-| ⬜ L4 The Endless Backpack | 9 | Embedding and referencing, unbounded arrays, schema versions | Largest document, documents read per screen, items lost while migrating | The growing array; one document per item; a migration that overwrites live changes |
-| ⬜ L5 Season Rankings | 7 | Aggregation, `$lookup`, `$merge`, memory limits | Wrong rows, documents examined, rows wrong after a second run | Filtering after grouping; adding to totals that a rerun counts again |
+| ✅ L1 First Documents | 1–4 | Documents, BSON types, `_id`, ordered and unordered bulk writes | Missing players, wrong types | An ordered import that stops at the first duplicate; dates and money kept as strings |
+| ✅ L2 The Limited Drop | 3 | Atomic updates, unique indexes, idempotent requests | Items oversold, players served twice, stock left while buyers were refused | Read, then write; an atomic decrement that a repeated request runs twice |
+| ✅ L3 The Slow Lobby | 5–6 | Compound indexes, equality-sort-range, covered queries, the cost of an index | Documents examined per document returned, in-memory sorts, number of indexes | One index per field; range before sort; an index for every query |
+| ✅ L4 The Endless Backpack | 9 | Embedding and referencing, unbounded arrays, schema versions | Largest document, documents read per screen, items lost while migrating | The growing array; one document per item; a migration that overwrites live changes |
+| ✅ L5 Season Rankings | 7 | Aggregation, `$lookup`, `$merge`, memory limits | Wrong rows, documents examined, rows wrong after a second run | Filtering on a calculated value; adding to totals that a rerun counts again; leaving rows whose matches were cancelled |
 
 ## Act 2 · On call for the replica set
 
 | Level | Book | You learn | Graded by | Must fail |
 |---|---|---|---|---|
-| 🚧 L6 The Primary Is Gone | 10–13, 20 | Oplog, elections, rollback, write concern, retryable writes | Acknowledged payments lost, payments stored twice | `w: 1`; retrying by hand with a new `_id` |
+| ✅ L6 The Primary Is Gone | 10–13, 20 | Oplog, elections, rollback, write concern, retryable writes | Acknowledged payments lost, payments stored twice | `w: 1`; retrying by hand with a new `_id` |
 | ⬜ L7 Yesterday's Balance | 11–12 | Read preference, read concern, causal consistency | Stale reads, share of reads the primary serves | Secondary reads without a session; everything from the primary |
 | ⬜ L8 The Trade | 8 | Transactions, write conflicts, unknown commit results | Gems created or destroyed, trades refused without a reason | Two separate updates; a transaction without a retry; side effects inside the callback |
 

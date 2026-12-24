@@ -1,0 +1,26 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L5-1:
+  review: |
+    $unwind makes one document per array element: 100 matches become 400. $group makes one per distinct key.
+    Every stage works on what the stage before it hands over, so removing documents early makes all later stages cheaper.
+
+L5-2:
+  hints:
+    - "Two things are wrong. For one, compare how many matches the script read with how many count. For the other, run it twice by hand and look at one player."
+    - "A $match at the start of a pipeline can use an index. And read what $merge and $out do with documents that are already in the target: https://www.mongodb.com/docs/manual/reference/operator/aggregation/out/"
+    - "Ideas for the last stage. (1) $out replaces the whole collection with the result, in one step. (2) $merge that replaces matched rows is right for players who are still in the ranking; then something has to remove those who are not. (3) $merge into a collection per run, and a pointer to the newest. Readers must never see half a ranking: check that for the one you pick."
+    - "The contract. Done when: the pipeline asks for season s10 by the field as it is stored, and keeps only finished matches; the points in the result come from the matches alone, never from the old ranking; and a player without a match that counts has no row after the run."
+  review: |
+    The old script added the season's points to a row that already contained them. A result that is calculated from the source alone is the same however often you calculate it.
+    Replacing matched rows is not enough: a player whose only match was cancelled is not in the result, so $merge never touches the old row. $out replaces the collection as a whole, and readers see the old ranking until the new one is complete.
+    The index holds the season as it is stored. A filter on a number that is calculated from it can only be checked after the match has been read, for all ten seasons.
+    Where a $match stands matters less than what it asks: the server moves many of them forward by itself, even in front of a $group if they ask for the group's key.
+
+L5-3:
+  review: |
+    1. At the start it can use an index, and every later stage gets less work. It cannot be there when it filters on something that the pipeline calculates, such as "at least ten matches". The server moves a $match forward by itself where the result stays the same.
+    2. $out drops them, because it replaces the collection. $merge leaves them as they are.
+    3. When it has to be right within a second, or when a rebuild reads too much. Then every match must be counted exactly once, even if its event arrives twice, and cancelling has to subtract. That is much harder to get right.

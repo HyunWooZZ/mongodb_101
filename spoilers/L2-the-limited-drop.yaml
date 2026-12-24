@@ -1,0 +1,35 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L2-1:
+  review: |
+    Writing back a whole document also writes back every field as you read it, and so undoes changes made in between. This is a lost update.
+    $inc sends the change, not the result. The server applies changes to one document one after the other.
+
+L2-2:
+  hints:
+    - "The code decides with the document it read. Is it still the same document when it writes?"
+    - "Look at the update operators for numbers and arrays, and at what happens when an update's filter matches nothing: https://www.mongodb.com/docs/manual/core/write-operations-atomicity/"
+    - "Ideas. (1) One update whose filter holds both conditions, so the server checks and changes in one step. (2) Keep reading first, but add a version field to the filter and try again when it changed (optimistic locking); think about how often that fails in the busiest second. (3) A lock in Java makes this quest pass. Read L2-3 before you choose it."
+    - "Last resort, the contract and the Java you need. Done when: one server-side update takes an item off the stock and puts the player on the list, only if there is stock and the player is not on it; and when nothing was changed, you find out which of the two it was. Java: Filters.and, gt, ne and Updates.combine, inc, push; UpdateResult.getModifiedCount() tells whether it happened."
+  review: |
+    An update of one document is atomic: MongoDB finds the document, checks the filter, and changes it, and no other write gets in between.
+    So the condition belongs in the filter. A check in your program is about the past.
+    The same filter makes the request idempotent: asking again matches nothing, because the player is on the list.
+
+L2-3:
+  hints:
+    - "What do three instances share, and what do they not share?"
+    - "Everything that decides who gets an item has to happen in a place that all instances use. Which place is that?"
+    - "The contract. Done when: no decision depends on a variable or a lock inside one program; and a repeated request finds out from the database that the player already has the item."
+  review: |
+    A lock in one JVM orders the threads of that JVM. The other instances never see it.
+    The instance that crashed may have done its update without telling the player. The player's second request reached another instance, whose update matched nothing, and the list said why.
+    That is the general recipe: let the database decide in one atomic step, and make a repeated request harmless.
+
+L2-4:
+  review: |
+    1. The server runs writes to one document one after the other and checks the filter again on the newest version. A client whose condition no longer holds changes nothing.
+    2. Sold out, or the player already has one. A read of the list tells them apart. That read is safe afterwards, because neither state is ever undone.
+    3. Good when it has a limit, as here: never more buyers than stock. Without a limit the document grows with every write, up to 16 MB (L4).

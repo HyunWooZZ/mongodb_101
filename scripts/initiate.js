@@ -1,13 +1,15 @@
 // Forms the replica set "studio" from the lab's three members, once. Run it
 // again at any time: an existing replica set is left as it is.
 //   mongosh --port 27017 scripts/initiate.js
+// FIRST_PORT is the first member's port, if it is not 27017.
+const first = Number(process.env.FIRST_PORT || 27017);
 try {
   rs.status();
 } catch (e) {
   if (e.codeName !== "NotYetInitialized") throw e;
   rs.initiate({
     _id: "studio",
-    members: [0, 1, 2].map((i) => ({ _id: i, host: `localhost:${27017 + i}` })),
+    members: [0, 1, 2].map((i) => ({ _id: i, host: `localhost:${first + i}` })),
   });
 }
 

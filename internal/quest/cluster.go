@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -20,26 +21,38 @@ import (
 // start, and that a level may list under needs.
 var Components = []string{}
 
-const (
-	members   = 3
-	firstPort = 27017
-	// URI is the address of the lab's replica set, for quest and for the
-	// programs it runs.
-	URI = "mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=studio"
-)
+// members is the size of the replica set.
+const members = 3
 
 // Cluster is the lab's replica set "studio". Its mongod processes run under
 // scripts/member.sh, which is how quest freezes, crashes, and holds them.
 type Cluster struct {
-	// Dev uses the Docker container of scripts/dev-lab.sh instead of k3s.
-	Dev bool
+	// Dev is the Docker container of scripts/dev-lab.sh to use instead of
+	// k3s, or "".
+	Dev string
+	// Port is the first member's; the others follow.
+	Port int
 
 	mu     sync.Mutex
 	client *mongo.Client
 	direct [members]*mongo.Client
 }
 
-func NewCluster() *Cluster { return &Cluster{Dev: os.Getenv("QUEST_DEV_LAB") != ""} }
+// NewCluster is the k3s lab, or the local lab whose number is in
+// QUEST_DEV_LAB (scripts/dev-lab.sh).
+func NewCluster() *Cluster {
+	c := &Cluster{Port: 27017}
+	if n, err := strconv.Atoi(os.Getenv("QUEST_DEV_LAB")); err == nil && n > 0 {
+		c.Dev, c.Port = fmt.Sprintf("mongoquest-dev-%d", n), c.Port+100*(n-1)
+	}
+	return c
+}
+
+// URI is the address of the replica set, for quest and for the programs it
+// runs.
+func (c *Cluster) URI() string {
+	return fmt.Sprintf("mongodb://localhost:%d,localhost:%d,localhost:%d/?replicaSet=studio", c.Port, c.Port+1, c.Port+2)
+}
 
 // Client is connected to the replica set as a whole.
 func (c *Cluster) Client() (*mongo.Client, error) {
@@ -48,7 +61,7 @@ func (c *Cluster) Client() (*mongo.Client, error) {
 	if c.client != nil {
 		return c.client, nil
 	}
-	cl, err := mongo.Connect(options.Client().ApplyURI(URI).SetAppName("quest"))
+	cl, err := mongo.Connect(options.Client().ApplyURI(c.URI()).SetAppName("quest"))
 	c.client = cl
 	return cl, err
 }
@@ -61,7 +74,7 @@ func (c *Cluster) member(i int) (*mongo.Client, error) {
 		return c.direct[i], nil
 	}
 	cl, err := mongo.Connect(options.Client().
-		ApplyURI(fmt.Sprintf("mongodb://localhost:%d/?directConnection=true", firstPort+i)).
+		ApplyURI(fmt.Sprintf("mongodb://localhost:%d/?directConnection=true", c.Port+i)).
 		SetAppName("quest").
 		SetReadPreference(readpref.Nearest()).
 		SetServerSelectionTimeout(time.Second))
@@ -80,13 +93,23 @@ func (c *Cluster) Close(ctx context.Context) {
 	c.client, c.direct = nil, [members]*mongo.Client{}
 }
 
-// sh runs a shell script where member i's mongod runs.
-func (c *Cluster) sh(ctx context.Context, i int, script string) (string, error) {
-	args := []string{"kubectl", "-n", "mongo", "exec", fmt.Sprintf("mongo-%d", i), "--", "bash", "-c", script}
-	if c.Dev {
-		args = []string{"docker", "exec", "mongoquest-dev", "bash", "-c", script}
+// command is a shell script where member i's mongod runs. With stdin, the
+// caller sets the command's standard input.
+func (c *Cluster) command(ctx context.Context, i int, stdin bool, script string) *exec.Cmd {
+	args := []string{"kubectl", "-n", "mongo", "exec"}
+	pod := []string{fmt.Sprintf("mongo-%d", i), "--"}
+	if c.Dev != "" {
+		args, pod = []string{"docker", "exec"}, []string{c.Dev}
 	}
-	out, err := exec.CommandContext(ctx, args[0], args[1:]...).CombinedOutput()
+	if stdin {
+		args = append(args, "-i")
+	}
+	args = append(append(args, pod...), "bash", "-c", script)
+	return exec.CommandContext(ctx, args[0], args[1:]...)
+}
+
+func (c *Cluster) sh(ctx context.Context, i int, script string) (string, error) {
+	out, err := c.command(ctx, i, false, script).CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("member %d: %w: %s", i, err, strings.TrimSpace(string(out)))
 	}

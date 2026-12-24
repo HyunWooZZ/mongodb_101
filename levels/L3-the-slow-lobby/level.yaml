@@ -1,0 +1,77 @@
+id: L3
+act: 1
+title: The Slow Lobby
+book: "Ch. 5-6 Indexes"
+guide: docs/levels/L3-the-slow-lobby.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the lobby team:
+  - A list of rooms costs about the same, however many rooms there are.
+  - Opening a room stays cheap: we do not pay for every query with another index.
+
+quests:
+  - id: L3-1
+    type: tutorial
+    title: Read a plan
+    points: 10
+    goal: |
+      Ask the server how it runs a query, with and without an index, and find a query that needs
+      no document at all. Commands are in the guide.
+    read: ["1. An index is a sorted list"]
+    predict: ["L3-1 Prediction"]
+    answer: ["L3-1 Observation"]
+
+  - id: L3-2
+    type: mission
+    title: A hundred thousand rooms
+    points: 40
+    goal: |
+      Four queries keep the lobby running. The collection has an index on every field they use,
+      and they are still slow. Give the collection the indexes that these queries need, and no
+      more than that.
+    read: ["2. One index, one query", "3. The order of the fields", "4. What an index costs"]
+    predict: ["L3-2 Prediction"]
+    run:
+      kind: queries
+      script: levels/L3-the-slow-lobby/indexes.js
+      queries: levels/L3-the-slow-lobby/queries.json
+      rooms: 100000
+      seed: 32
+    slos:
+      - sli: entries_per_result
+        op: "<="
+        target: 25
+        why: Whatever a query reads and does not return is work that grows with the collection.
+      - sli: in_memory_sorts
+        op: "<="
+        target: 0
+        unit: queries
+        why: To sort, the server must first read every match, even if the player sees twenty.
+      - sli: collection_scans
+        op: "<="
+        target: 0
+        unit: queries
+        why: A scan reads every room of every region for one player's list.
+      - sli: secondary_indexes
+        op: "<="
+        target: 3
+        unit: indexes
+        why: Every new room is written into every index, and every index competes for memory.
+
+  - id: L3-3
+    type: exploration
+    title: Indexes with a purpose
+    points: 10
+    goal: |
+      Some indexes do more than speed up a query. Read about TTL, hidden, and multikey indexes,
+      and decide where the studio needs them.
+    read: ["4. What an index costs"]
+    answer: ["L3-3 Exploration"]
+
+  - id: L3-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L3-4 Quiz 1", "L3-4 Quiz 2", "L3-4 Quiz 3"]

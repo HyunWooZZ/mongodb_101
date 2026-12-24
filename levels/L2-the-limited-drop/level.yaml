@@ -1,0 +1,102 @@
+id: L2
+act: 1
+title: The Limited Drop
+book: "Ch. 3 Creating, Updating, and Deleting Documents"
+guide: docs/levels/L2-the-limited-drop.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the players:
+  - Whoever is told "it is yours" has the item.
+  - One per player, and not one more than we announced.
+
+quests:
+  - id: L2-1
+    type: tutorial
+    title: Change a document without reading it
+    points: 10
+    goal: |
+      Try the update operators in mongosh, and make two shells overwrite each other's change on
+      purpose. Commands are in the guide.
+    read: ["1. Update operators work on the server"]
+    predict: ["L2-1 Prediction"]
+    answer: ["L2-1 Observation"]
+
+  - id: L2-2
+    type: mission
+    title: Five hundred dragon skins
+    points: 30
+    goal: |
+      Three times as many players as items, all in the same second. Everybody who is told "it is
+      yours" must be on the list, nobody twice, and the list must end exactly at the stock.
+    read: ["2. Read, then write", "3. The condition belongs in the filter"]
+    predict: ["L2-2 Prediction"]
+    run:
+      kind: drop
+      program: ./levels/L2-the-limited-drop/shop
+      instances: 1
+      stock: 500
+      players: 1500
+      rate: 1500
+      timeout: 40s
+      ask_again: 5s
+      ask_twice_every: 20
+    slos: &drop
+      - sli: broken_promises
+        op: "<="
+        target: 0
+        unit: players
+        why: A player who was told "it is yours" and has nothing writes to support, and to everyone else.
+      - sli: oversold_items
+        op: "<="
+        target: 0
+        unit: items
+        why: The item is worth something because the number was announced.
+      - sli: double_served_players
+        op: "<="
+        target: 0
+        unit: players
+        why: One per player. A second request is usually a lost answer, not a second wish.
+      - sli: unsold_items
+        op: "<="
+        target: 0
+        unit: items
+        why: Sending players away while items are left breaks the announcement too.
+      - sli: unanswered_requests
+        op: "<="
+        target: 0
+        unit: requests
+        why: A player without an answer keeps pressing the button.
+
+  - id: L2-3
+    type: boss
+    title: The drop goes worldwide
+    points: 50
+    goal: |
+      One program is not enough for the whole world, so operations runs three instances of yours.
+      In the middle of the sale one of them crashes. Its players ask again and end up at another
+      instance. The same promises hold.
+    read: ["4. Several programs, one document"]
+    predict: ["L2-3 Prediction"]
+    answer: ["L2-3 Retrospective"]
+    run:
+      kind: drop
+      program: ./levels/L2-the-limited-drop/shop
+      instances: 3
+      stock: 1500
+      players: 4500
+      rate: 3000
+      timeout: 60s
+      ask_again: 2s
+      ask_twice_every: 20
+    chaos:
+      - {at: 500ms, action: kill_instance, target: 1}
+      - {at: 3s, action: start_instance, target: 1}
+    slos: *drop
+
+  - id: L2-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L2-4 Quiz 1", "L2-4 Quiz 2", "L2-4 Quiz 3"]

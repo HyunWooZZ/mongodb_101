@@ -1,0 +1,67 @@
+id: L1
+act: 1
+title: First Documents
+book: "Ch. 1-4 Introduction, Getting Started, CRUD, Querying"
+guide: docs/levels/L1-first-documents.md
+notes: NOTES.md
+
+sla: |
+  Our promise to every other team at the studio:
+  - Each player is one document, and it says what is true now.
+  - A date is a date and a number is a number, so that everyone can sort and count.
+
+quests:
+  - id: L1-1
+    type: tutorial
+    title: Your first shell
+    points: 10
+    goal: |
+      Insert, find, and delete documents in mongosh, and find out what the database does when two
+      documents want the same _id. Commands are in the guide.
+    read: ["1. Documents and collections"]
+    predict: ["L1-1 Prediction"]
+    answer: ["L1-1 Observation"]
+
+  - id: L1-2
+    type: mission
+    title: Moving in
+    points: 30
+    goal: |
+      The studio moves its players out of the old system. Its export is all text, and it repeats
+      a player whenever something has changed. Bring everyone over with the right types and the
+      latest values. The old system keeps running for a week, so the import runs again and again.
+    read: ["2. Types matter", "3. Many writes at once", "4. An import that can run again"]
+    predict: ["L1-2 Prediction"]
+    run:
+      kind: import
+      script: levels/L1-first-documents/import.js
+      players: 5000
+      seed: 12
+    slos:
+      - sli: missing_players
+        op: "<="
+        target: 0
+        unit: players
+        why: A player who is not there cannot log in tomorrow.
+      - sli: wrong_types
+        op: "<="
+        target: 0
+        unit: players
+        why: Text sorts "900" after "31400", and nobody can add it up.
+      - sli: stale_players
+        op: "<="
+        target: 0
+        unit: players
+        why: Players notice when gold they earned yesterday is gone.
+      - sli: unknown_players
+        op: "<="
+        target: 0
+        unit: documents
+        why: A document that belongs to nobody still shows up in every count.
+
+  - id: L1-3
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L1-3 Quiz 1", "L1-3 Quiz 2", "L1-3 Quiz 3"]

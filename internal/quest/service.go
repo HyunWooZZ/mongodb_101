@@ -21,7 +21,7 @@ import (
 // for the learner and passed through):
 const (
 	readyLine    = "mongo-quest: ready"
-	answerPrefix = "mongo-quest: answer " // <request ID> <ok|refused|error>
+	answerPrefix = "mongo-quest: answer " // <request ID> <ok|refused|error> [{"value": ...}]
 )
 
 // build compiles a quest's program and returns the path that runs it. ok is
@@ -44,6 +44,7 @@ func (r *Runner) build(ctx context.Context, program string) (bin string, ok bool
 type answer struct {
 	ID     string
 	Status string // ok, refused, or error
+	Value  string // {"value": ...}, if the answer has one
 	At     time.Time
 }
 
@@ -122,9 +123,9 @@ func (s *service) read(i int, p *proc, out io.Reader) {
 		case text == readyLine:
 			once.Do(func() { close(p.ready) })
 		case isAnswer:
-			if f := strings.Fields(rest); len(f) == 2 {
-				s.onAnswer(answer{ID: f[0], Status: f[1], At: time.Now()})
-			}
+			id, status, _ := strings.Cut(rest, " ")
+			status, value, _ := strings.Cut(status, " ")
+			s.onAnswer(answer{ID: id, Status: status, Value: value, At: time.Now()})
 		case text != "":
 			fmt.Fprintf(s.out, "   [%d] %s\n", i, text)
 		}

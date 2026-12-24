@@ -38,4 +38,6 @@ QUEST_DEV_LAB=1 bin/quest check L6-2
 scripts/dev-lab.sh down
 ```
 
+`scripts/dev-lab.sh up 2` starts a second lab beside it, for `QUEST_DEV_LAB=2`. Two checks may run at the same time only in different labs, and in different copies of the repository.
+
 Members run under the same `scripts/member.sh` as in the lab, so failures work the same way. CI on k3s has the last word.
