@@ -1,0 +1,123 @@
+# L7 · Yesterday's Balance
+
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 11 "Components of a Replica Set" and chapter 12 "Connecting to a Replica Set from Your Application"
+> 🎯 Quests: L7-1 🟢 · L7-2 🔵 · L7-3 🗺️ · L7-4 🧠
+> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+
+## The story
+
+To take work off the primary, somebody moved all reads to the secondaries. Most of the time nobody notices. But every evening a few players finish a match, open their wallet, and see the balance from before. They write to support, and when support looks, everything is fine.
+
+## Core ideas
+
+### 1. Secondaries are behind
+
+A secondary copies the primary's oplog and applies it. Usually it is milliseconds behind. A backup, a slow disk, or a large index build can make it seconds or hours.
+
+```
+time ──────────────────────────────────────────────────▶
+player      earn 50 ──▶ confirmed   balance? ──▶ 100 ✗
+primary     100 → 150
+member 1    100 ─ → 150              (a majority has it: confirmed)
+member 2    100 ──── locked by a backup ──────────── → 150
+                                    ▲ this one answered
+```
+
+`w: "majority"` was satisfied by the primary and member 1. The read went to member 2. Every part did its job, and the player saw an old balance.
+
+### 2. Where a read goes
+
+The **read preference** tells the driver which members may answer:
+
+| Read preference | Goes to |
+|---|---|
+| `primary` (default) | the primary only |
+| `primaryPreferred` | the primary, or a secondary if there is none |
+| `secondary` | a secondary only |
+| `secondaryPreferred` | a secondary, or the primary if there is none |
+| `nearest` | any member with a short round trip |
+
+If several members fit, the driver picks one of them at random. So two reads in a row can come from two members, and the second answer can be **older** than the first.
+
+### 3. Causal consistency
+
+Every operation has a time in the oplog, its **operation time**. A read can say: "answer only after you have applied everything up to this time". A member that is not there yet waits.
+
+```
+earn     ──▶ primary     "done, at 17:03:22 #4"
+balance, after 17:03:22 #4 ──▶ member 2     waits ... applies #4 ... answers 150
+```
+
+A **causally consistent session** does this for you: the session remembers the time of its last operation and sends it with the next one. Your own writes are always visible to your later reads, whichever member answers.
+
+A session belongs to one program. If the next request arrives somewhere else, only the times it knows can be passed on:
+
+| In the session | Means |
+|---|---|
+| operation time | up to here this client has seen |
+| cluster time | the newest time that anyone in the cluster has told it |
+
+### 4. Too old, or too new
+
+The **read concern** says what kind of data a member may return:
+
+| Read concern | Returns | Can be rolled back later | Can be old |
+|---|---|---|---|
+| `local` (default) | what this member has | yes | yes |
+| `majority` | what this member knows a majority has | no | yes |
+| `linearizable` (primary only) | every write that was confirmed before the read began | no | no, but slow |
+
+`majority` answers "is this certain?", not "is this new?". Freshness comes from the primary, or from causal consistency.
+
+## Quests
+
+### 🟢 L7-1 A secondary that is behind
+
+Write **L7-1 Prediction** first. Then:
+
+```bash
+mongosh "mongodb://localhost:27017,localhost:27018,localhost:27019/studio?replicaSet=studio"
+```
+
+```javascript
+db.notes.insertOne({ _id: 1, text: "old" }, { writeConcern: { w: 3 } })
+
+// A direct connection to one secondary
+name = rs.status().members.find(m => m.stateStr === "SECONDARY").name
+one = new Mongo(`mongodb://${name}/?directConnection=true&readPreference=secondaryPreferred`)
+
+// Lock it, as a backup does. It goes on answering reads.
+one.getDB("admin").runCommand({ fsync: 1, lock: true })
+db.notes.updateOne({ _id: 1 }, { $set: { text: "new" } })
+one.getDB("studio").notes.findOne()
+
+// How far behind is each member?
+rs.status().members.map(m => [m.name, m.stateStr, m.optimeDate])
+
+// Unlock it again. Do not forget this one.
+one.getDB("admin").runCommand({ fsyncUnlock: 1 })
+one.getDB("studio").notes.findOne()
+```
+
+Write what you saw under **L7-1 Observation**, then run `quest check L7-1`.
+
+### 🗺️ L7-3 Which read concern?
+
+Read [Read concern](https://www.mongodb.com/docs/manual/reference/read-concern/) and [Read preference](https://www.mongodb.com/docs/manual/core/read-preference/). Then answer in `NOTES.md`.
+
+## What changed since the book
+
+- **`w: "majority"` is the default** since MongoDB 5.0, so the confirmation in this level already means two members. The book still had to ask for it.
+
+## Why this way? / Other options
+
+- **Read from the primary** where being right matters and the load allows it. It is the default for good reasons.
+- **Return the new balance with the write** (`findOneAndUpdate`), and show that one. Often the simplest answer, as long as nobody asks again.
+- **`maxStalenessSeconds`** keeps reads away from members that are far behind, 90 seconds at least. It is a guard against broken members, not a promise to one player.
+- **More secondaries do not make writes faster.** Every member applies every write. For more writes you need shards (L9).
+
+## Official documentation
+
+- [Causal consistency and read and write concerns](https://www.mongodb.com/docs/manual/core/causal-consistency-read-write-concerns/)
+- [Read preference](https://www.mongodb.com/docs/manual/core/read-preference/)
+- [Read concern](https://www.mongodb.com/docs/manual/reference/read-concern/)

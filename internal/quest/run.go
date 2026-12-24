@@ -135,6 +135,19 @@ var chaosActions = map[string]func(context.Context, *chaos, ChaosStep) (string, 
 		}
 		return fmt.Sprintf("members %v start again", back), nil
 	},
+	// A backup that locks a secondary's files: it answers reads, with what it
+	// had when the lock began.
+	"lag_secondary": func(ctx context.Context, c *chaos, _ ChaosStep) (string, error) {
+		p, err := c.r.Cluster.Primary(ctx, -1)
+		if err != nil {
+			return "", err
+		}
+		c.lagging = (p + 1) % members
+		return fmt.Sprintf("member %d, a secondary, stopped copying (a backup locked it); it still answers reads", c.lagging), c.r.Cluster.Lock(ctx, c.lagging)
+	},
+	"catch_up": func(ctx context.Context, c *chaos, _ ChaosStep) (string, error) {
+		return fmt.Sprintf("the backup is done: member %d catches up", c.lagging), c.r.Cluster.Unlock(ctx, c.lagging)
+	},
 	"crash_primary": func(ctx context.Context, c *chaos, _ ChaosStep) (string, error) {
 		p := c.primary
 		if p < 0 {
@@ -168,6 +181,7 @@ type chaos struct {
 	// primary is the member it left alone (-1 when unknown).
 	down    []int
 	primary int
+	lagging int
 }
 
 // startChaos plays steps in the background, counting from now. wait returns

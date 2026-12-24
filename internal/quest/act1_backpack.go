@@ -121,7 +121,7 @@ func (b *backpackRun) Play(ctx context.Context, r *Runner, _ *Quest, dir string)
 		collect.answered(a)
 		screens.answered(a)
 		counts.answered(a)
-	}, "-db", backpackDB)
+	}, nil, "-db", backpackDB)
 	if err != nil {
 		return nil, err
 	}

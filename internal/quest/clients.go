@@ -21,6 +21,9 @@ type clients struct {
 	// AskAgain is how long a client waits for an answer.
 	AskAgain time.Duration
 
+	// Mails counts the mails the program sent, by ID (studio.Mail).
+	Mails map[string]int
+
 	mu    sync.Mutex
 	order []string
 	reqs  map[string]*request
@@ -40,6 +43,19 @@ type request struct {
 	Changed int
 	next    time.Time
 	sent    bool
+	// Errors counts the answers "error".
+	Errors int
+	// Then makes the client's next request from the value of the first ok
+	// answer, or nil. It is sent at once, whatever the rate.
+	Then     func(value string) *followUp
+	followUp bool
+}
+
+// followUp is a request that a client sends because of an answer.
+type followUp struct {
+	ID   string
+	Body map[string]any
+	Then func(value string) *followUp
 }
 
 func newClients(dir string, rate float64, timeout, askAgain time.Duration) (*clients, error) {
@@ -48,11 +64,20 @@ func newClients(dir string, rate float64, timeout, askAgain time.Duration) (*cli
 		return nil, err
 	}
 	return &clients{Rate: rate, Timeout: timeout, AskAgain: askAgain,
-		reqs: map[string]*request{}, log: json.NewEncoder(f), file: f}, nil
+		Mails: map[string]int{}, reqs: map[string]*request{}, log: json.NewEncoder(f), file: f}, nil
 }
 
 // Add queues a request. body must be a JSON object without an "id" field.
 func (c *clients) Add(id string, body map[string]any, unheard bool) error {
+	return c.add(id, body, &request{unheard: unheard})
+}
+
+// AddChain queues the first request of a client that goes on asking.
+func (c *clients) AddChain(f followUp) error {
+	return c.add(f.ID, f.Body, &request{Then: f.Then})
+}
+
+func (c *clients) add(id string, body map[string]any, r *request) error {
 	line := map[string]any{"id": id}
 	for k, v := range body {
 		line[k] = v
@@ -64,8 +89,9 @@ func (c *clients) Add(id string, body map[string]any, unheard bool) error {
 	if _, dup := c.reqs[id]; dup {
 		return fmt.Errorf("request %s exists twice", id)
 	}
+	r.line = b
 	c.order = append(c.order, id)
-	c.reqs[id] = &request{line: b, unheard: unheard}
+	c.reqs[id] = r
 	return nil
 }
 
@@ -80,16 +106,32 @@ func (c *clients) answered(a answer) {
 	_ = c.log.Encode(map[string]any{"at": a.At, "request": a.ID, "answer": a.Status})
 	switch {
 	case a.Status == "error":
+		r.Errors++
 		r.next = a.At.Add(200 * time.Millisecond)
 	case r.Answer == "":
 		r.Answer, r.Value = a.Status, a.Value
 		r.next = a.At.Add(100 * time.Millisecond) // for an unheard answer
+		if r.Then == nil || a.Status != "ok" {
+			return
+		}
+		if f := r.Then(a.Value); f != nil {
+			// IDs are made by quest, so a duplicate is a mistake in quest.
+			if err := c.add(f.ID, f.Body, &request{Then: f.Then, followUp: true}); err != nil {
+				panic(err)
+			}
+		}
 	default:
 		r.unheard = false
 		if a.Status != r.Answer {
 			r.Changed++
 		}
 	}
+}
+
+func (c *clients) mailed(id string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.Mails[id]++
 }
 
 func (r *request) open() bool { return r.Answer == "" || r.unheard }
@@ -104,7 +146,7 @@ func (c *clients) due(now time.Time, started int) (lines [][]byte, open int) {
 			continue
 		}
 		open++
-		if i < started && (!r.sent || now.After(r.next)) {
+		if (i < started || r.followUp) && (!r.sent || now.After(r.next)) {
 			r.sent = true
 			r.next = now.Add(c.AskAgain)
 			lines = append(lines, r.line)
@@ -149,6 +191,17 @@ func (c *clients) Play(ctx context.Context, svc *service, n int) (open int) {
 	}
 }
 
+// Errors counts the answers "error" to all requests.
+func (c *clients) Errors() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	n := 0
+	for _, r := range c.reqs {
+		n += r.Errors
+	}
+	return n
+}
+
 // Answers counts the requests by their first answer.
 func (c *clients) Answers() map[string]int {
 	c.mu.Lock()
@@ -162,8 +215,9 @@ func (c *clients) Answers() map[string]int {
 
 // startService starts n instances of the learner's program. ok is false when
 // one of them does not begin to read requests, which has been reported then.
-func (r *Runner) startService(ctx context.Context, bin string, n int, onAnswer func(answer), args ...string) (svc *service, ok bool, err error) {
+func (r *Runner) startService(ctx context.Context, bin string, n int, onAnswer func(answer), onMail func(string), args ...string) (svc *service, ok bool, err error) {
 	svc = newService(bin, r.Out, onAnswer, append([]string{"-uri", r.Cluster.URI()}, args...)...)
+	svc.onMail = onMail
 	for i := range n {
 		if err := svc.Start(i); err != nil {
 			svc.Finish(0)
@@ -185,7 +239,7 @@ func (r *Runner) startService(ctx context.Context, bin string, n int, onAnswer f
 // counts the requests that never got an answer; clean reports that every
 // instance ended without an error.
 func (r *Runner) serve(ctx context.Context, q *Quest, bin string, n int, c *clients) (open int, clean bool, err error) {
-	svc, ok, err := r.startService(ctx, bin, n, c.answered)
+	svc, ok, err := r.startService(ctx, bin, n, c.answered, c.mailed)
 	if !ok || err != nil {
 		c.file.Close()
 		return len(c.order), false, err

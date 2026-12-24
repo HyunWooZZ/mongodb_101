@@ -1,0 +1,77 @@
+id: L7
+act: 2
+title: Yesterday's Balance
+book: "Ch. 11-12 Components of a Replica Set, Connecting from Your Application"
+guide: docs/levels/L7-yesterdays-balance.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the players:
+  - After a match, your balance includes what you just earned.
+  - Reading balances does not take the primary's time away from the matches.
+
+quests:
+  - id: L7-1
+    type: tutorial
+    title: A secondary that is behind
+    points: 10
+    goal: |
+      Stop replication on one secondary, write to the primary, and read the old value from the
+      secondary. Commands are in the guide.
+    read: ["1. Secondaries are behind"]
+    predict: ["L7-1 Prediction"]
+    answer: ["L7-1 Observation"]
+
+  - id: L7-2
+    type: mission
+    title: Read your own writes
+    points: 40
+    goal: |
+      Players earn gold and look at their balance at once. In the middle of the evening a backup
+      locks one secondary: it goes on answering, with what it had before. Every balance must
+      include the gold that was confirmed before the player asked, and the reads must stay on the
+      secondaries.
+    read: ["2. Where a read goes", "3. Causal consistency"]
+    predict: ["L7-2 Prediction"]
+    run:
+      kind: wallet
+      program: ./levels/L7-yesterdays-balance/wallet
+      players: 600
+      rounds: 3
+      rate: 100
+      timeout: 60s
+    chaos:
+      - {at: 1s, action: lag_secondary}
+      - {at: 4s, action: catch_up}
+    slos:
+      - sli: stale_reads
+        op: "<="
+        target: 0
+        unit: reads
+        why: A player whose gold is missing plays no second match. They write to support.
+      - sli: primary_read_share
+        op: "<="
+        target: 0.2
+        why: Every match in the game is written by the primary. It has no time for balances.
+      - sli: unanswered_requests
+        op: "<="
+        target: 0
+        unit: requests
+        why: Waiting a moment for the right balance is fine. Waiting for ever is not.
+
+  - id: L7-3
+    type: exploration
+    title: Which read concern?
+    points: 10
+    goal: |
+      A read can also be too new: it can show a write that is rolled back later. Compare the read
+      concerns, and choose one for four screens of the game.
+    read: ["4. Too old, or too new"]
+    answer: ["L7-3 Exploration"]
+
+  - id: L7-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L7-4 Quiz 1", "L7-4 Quiz 2", "L7-4 Quiz 3"]

@@ -1,0 +1,119 @@
+id: L8
+act: 2
+title: The Trade
+book: "Ch. 8 Transactions"
+guide: docs/levels/L8-the-trade.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the economy team:
+  - A trade moves gems. It never makes any, and never destroys any.
+  - A trade happens completely, once, or not at all.
+
+quests:
+  - id: L8-1
+    type: tutorial
+    title: All or nothing
+    points: 10
+    goal: |
+      Run a transaction in mongosh, look at it from a second shell, and make two transactions
+      collide. Commands are in the guide.
+    read: ["1. What a transaction adds"]
+    predict: ["L8-1 Prediction"]
+    answer: ["L8-1 Observation"]
+
+  - id: L8-2
+    type: mission
+    title: The leaking economy
+    points: 40
+    goal: |
+      Two instances of your service handle the market, and some traders are part of every third
+      trade. One instance crashes in between, and some answers get lost on the way, so the game
+      server asks again. At the end every wallet must match the trades you confirmed, and nobody
+      gets the same mail twice.
+    read: ["2. When transactions collide", "3. The callback runs more than once", "4. The same trade again"]
+    predict: ["L8-2 Prediction"]
+    run:
+      kind: trades
+      program: ./levels/L8-the-trade/market
+      instances: 2
+      players: 200
+      gems: 1000
+      trades: 3000
+      rate: 400
+      seed: 82
+      timeout: 90s
+      ask_again: 5s
+      unheard_ratio: 0.05
+    chaos:
+      - {at: 2s, action: kill_instance, target: 1}
+      - {at: 4s, action: start_instance, target: 1}
+    slos: &trades
+      - sli: gems_changed
+        op: "<="
+        target: 0
+        unit: gems
+        why: Gems cost real money. Every one that appears from nowhere makes the others worth less.
+      - sli: wrong_balances
+        op: "<="
+        target: 0
+        unit: wallets
+        why: The sum can be right while two players have the wrong amount.
+      - sli: negative_balances
+        op: "<="
+        target: 0
+        unit: wallets
+        why: Nobody can pay with gems they do not have.
+      - sli: changed_answers
+        op: "<="
+        target: 0
+        unit: trades
+        why: The game server acts on the first answer it hears. A second one that differs helps nobody.
+      - sli: duplicate_mails
+        op: "<="
+        target: 0
+        unit: mails
+        why: Players who read twice that they paid believe that they paid twice.
+      - sli: error_answers
+        op: "<="
+        target: 20
+        unit: answers
+        why: Two trades that touch the same wallet are normal business, not an error to hand to the player.
+      - sli: unanswered_requests
+        op: "<="
+        target: 0
+        unit: trades
+        why: Every trade has to end in a yes or a no.
+
+  - id: L8-3
+    type: boss
+    title: Market day
+    points: 50
+    goal: |
+      The market is full, and the primary crashes in the middle of it. Trades are cut off at every
+      possible point, even between "commit" and its answer. The same promises hold.
+    read: ["5. Did it commit?"]
+    predict: ["L8-3 Prediction"]
+    answer: ["L8-3 Retrospective"]
+    run:
+      kind: trades
+      program: ./levels/L8-the-trade/market
+      instances: 2
+      players: 200
+      gems: 1000
+      trades: 6000
+      rate: 400
+      seed: 83
+      timeout: 120s
+      ask_again: 20s
+      unheard_ratio: 0.05
+    chaos:
+      - {at: 5s, action: crash_primary}
+    slos: *trades
+
+  - id: L8-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L8-4 Quiz 1", "L8-4 Quiz 2", "L8-4 Quiz 3"]

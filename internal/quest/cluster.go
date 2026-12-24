@@ -145,14 +145,64 @@ func (c *Cluster) Release(ctx context.Context, i int) error {
 	return err
 }
 
-// Restore undoes whatever chaos left behind: frozen and held members.
+// Lock stops replication on member i, which goes on answering reads.
+func (c *Cluster) Lock(ctx context.Context, i int) error {
+	return c.admin(ctx, i, bson.D{{Key: "fsync", Value: 1}, {Key: "lock", Value: true}})
+}
+
+// Unlock takes back one Lock.
+func (c *Cluster) Unlock(ctx context.Context, i int) error {
+	return c.admin(ctx, i, bson.D{{Key: "fsyncUnlock", Value: 1}})
+}
+
+// SetParameter changes a server parameter on every member until it restarts.
+func (c *Cluster) SetParameter(ctx context.Context, name string, value any) error {
+	for i := range members {
+		if err := c.admin(ctx, i, bson.D{{Key: "setParameter", Value: 1}, {Key: name, Value: value}}); err != nil {
+			return fmt.Errorf("member %d: %w", i, err)
+		}
+	}
+	return nil
+}
+
+func (c *Cluster) admin(ctx context.Context, i int, cmd bson.D) error {
+	cl, err := c.member(i)
+	if err != nil {
+		return err
+	}
+	return cl.Database("admin").RunCommand(ctx, cmd).Err()
+}
+
+// Restore undoes whatever chaos left behind: frozen, held, and locked members.
 func (c *Cluster) Restore(ctx context.Context) error {
 	var errs []error
 	for i := range members {
 		_, err := c.sh(ctx, i, fmt.Sprintf(`rm -f /tmp/member-%[1]d.hold; [ ! -e /tmp/member-%[1]d.pid ] || kill -CONT "$(cat /tmp/member-%[1]d.pid)" 2>/dev/null || true`, i))
 		errs = append(errs, err)
+		// Fails when the member is not locked, or not up: both are fine.
+		_ = c.Unlock(ctx, i)
 	}
 	return errors.Join(errs...)
+}
+
+// Reads returns how many find and aggregate operations each member has run
+// on a collection ("studio.wallets") since it started.
+func (c *Cluster) Reads(ctx context.Context, ns string) (map[int]int64, error) {
+	reads := map[int]int64{}
+	for i := range members {
+		cl, err := c.member(i)
+		if err != nil {
+			return nil, err
+		}
+		var top struct {
+			Totals bson.Raw `bson:"totals"`
+		}
+		if err := cl.Database("admin").RunCommand(ctx, bson.D{{Key: "top", Value: 1}}).Decode(&top); err != nil {
+			return nil, err
+		}
+		reads[i], _ = top.Totals.Lookup(ns, "queries", "count").AsInt64OK()
+	}
+	return reads, nil
 }
 
 // Primary returns the member that is primary now, not counting except (-1

@@ -1,0 +1,29 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L7-1:
+  review: |
+    A majority of three is two: the primary and one secondary. The other one can be behind by milliseconds or by hours, and nothing in its answer says so.
+
+L7-2:
+  hints:
+    - "The secondary cannot know that it is behind, unless the read tells it what it must have seen. What could the read tell it?"
+    - "Read about causally consistent sessions, and about what a session knows after a write: https://www.mongodb.com/docs/manual/core/causal-consistency-read-write-concerns/"
+    - "One session cannot be used for both requests: they come at different times, on different threads. But the knowledge of a session can travel. Which value describes 'up to here', and how can the game carry it from one request to the next?"
+    - "Last resort, the contract and the Java you need. Done when: the answer to earn carries the operation time of the write; and the read runs in a session that was moved forward to that time, with secondaryPreferred. Java: client.startSession() (causally consistent by default), session.getOperationTime() and session.getClusterTime() after the write; session.advanceClusterTime(BsonDocument) and session.advanceOperationTime(BsonTimestamp) before the read; pass the session to updateOne and find. Close every session."
+  review: |
+    Every write has a place in the oplog, its operation time. A read that carries this time (afterClusterTime) makes the member wait until it has applied the oplog up to there.
+    Within one session the driver does this by itself. Here the write and the read are two requests, so the time has to travel with the player, like a stamp on the hand.
+    Most reads wait for nothing, because the secondary is up to date. Only reads on the locked member waited, and that is the price of the right answer.
+
+L7-3:
+  review: |
+    One reasonable choice. Own balance: secondaryPreferred in a causal session. Ranking: secondaryPreferred with "local", some seconds of delay hurt nobody. Shop list: "nearest", it hardly ever changes. Payment history: "majority", so that support never sees a payment that is rolled back later.
+    "linearizable" on the primary is for the rare case where a read must reflect every write confirmed before it began, by anyone.
+
+L7-4:
+  review: |
+    1. The majority may be the primary and the other secondary. The read goes to whichever member the driver picks.
+    2. No. It returns only data that a majority has, so nothing you read can be rolled back. That data can be old.
+    3. When the answer decides a write, such as "is there enough gold?". And when the secondaries have as much work as the primary: if one member fails, the others must carry the load.

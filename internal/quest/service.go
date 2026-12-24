@@ -22,6 +22,7 @@ import (
 const (
 	readyLine    = "mongo-quest: ready"
 	answerPrefix = "mongo-quest: answer " // <request ID> <ok|refused|error> [{"value": ...}]
+	mailPrefix   = "mongo-quest: mail "   // <trade ID>, from studio.Mail
 )
 
 // build compiles a quest's program and returns the path that runs it. ok is
@@ -54,6 +55,8 @@ type service struct {
 	args     []string
 	out      io.Writer
 	onAnswer func(answer)
+	// onMail, if set, hears about every mail the program sends.
+	onMail func(id string)
 
 	mu    sync.Mutex
 	procs map[int]*proc
@@ -126,6 +129,10 @@ func (s *service) read(i int, p *proc, out io.Reader) {
 			id, status, _ := strings.Cut(rest, " ")
 			status, value, _ := strings.Cut(status, " ")
 			s.onAnswer(answer{ID: id, Status: status, Value: value, At: time.Now()})
+		case strings.HasPrefix(text, mailPrefix):
+			if s.onMail != nil {
+				s.onMail(strings.TrimPrefix(text, mailPrefix))
+			}
 		case text != "":
 			fmt.Fprintf(s.out, "   [%d] %s\n", i, text)
 		}
