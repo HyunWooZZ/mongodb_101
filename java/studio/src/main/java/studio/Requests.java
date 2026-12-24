@@ -24,11 +24,22 @@ public final class Requests {
     static final String ANSWER = "mongo-quest: answer ";
 
     /** What the game server is told. If the handler throws, it is told "error". */
-    public enum Answer {
+    public static final class Answer {
         /** Done, and it stays done. */
-        OK,
+        public static final Answer OK = new Answer("ok");
         /** Not done, and asking again will not help. */
-        REFUSED
+        public static final Answer REFUSED = new Answer("refused");
+
+        private final String text;
+
+        private Answer(String text) {
+            this.text = text;
+        }
+
+        /** Done, and this is what the game server asked for: text, a number, a list, or a document. */
+        public static Answer of(Object value) {
+            return new Answer("ok " + new Document("value", value).toJson());
+        }
     }
 
     /** Handles one request. Called from several threads at once. */
@@ -73,10 +84,7 @@ public final class Requests {
 
     private static String answer(Handler handler, Document request) {
         try {
-            return switch (handler.handle(request)) {
-                case OK -> "ok";
-                case REFUSED -> "refused";
-            };
+            return handler.handle(request).text;
         } catch (Exception e) {
             return "error";
         }

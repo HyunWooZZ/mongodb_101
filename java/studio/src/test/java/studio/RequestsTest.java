@@ -16,6 +16,7 @@ class RequestsTest {
                 {"id": "a", "n": 1}
                 {"id": "b", "n": 2}
                 {"id": "c", "n": 3}
+                {"id": "d", "n": 4}
                 """;
         var out = new ByteArrayOutputStream();
         Requests.serve(new ByteArrayInputStream(in.getBytes(StandardCharsets.UTF_8)), new PrintStream(out), 2,
@@ -24,13 +25,15 @@ class RequestsTest {
                     return switch (request.getInteger("n")) {
                         case 1 -> Requests.Answer.OK;
                         case 2 -> Requests.Answer.REFUSED;
+                        case 4 -> Requests.Answer.of(List.of("x", "y"));
                         default -> throw new IllegalStateException("no answer");
                     };
                 });
         List<String> lines = out.toString(StandardCharsets.UTF_8).lines().toList();
         assertEquals("mongo-quest: ready", lines.getFirst());
         assertEquals(
-                List.of("mongo-quest: answer a ok", "mongo-quest: answer b refused", "mongo-quest: answer c error"),
+                List.of("mongo-quest: answer a ok", "mongo-quest: answer b refused", "mongo-quest: answer c error",
+                        "mongo-quest: answer d ok {\"value\": [\"x\", \"y\"]}"),
                 lines.stream().skip(1).sorted().toList());
     }
 }

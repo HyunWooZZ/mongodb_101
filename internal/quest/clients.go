@@ -36,6 +36,7 @@ type request struct {
 	// Answer is the first ok or refused, "" while there is none. Changed
 	// counts later answers that contradict it.
 	Answer  string
+	Value   string // what the first answer carried
 	Changed int
 	next    time.Time
 	sent    bool
@@ -81,7 +82,7 @@ func (c *clients) answered(a answer) {
 	case a.Status == "error":
 		r.next = a.At.Add(200 * time.Millisecond)
 	case r.Answer == "":
-		r.Answer = a.Status
+		r.Answer, r.Value = a.Status, a.Value
 		r.next = a.At.Add(100 * time.Millisecond) // for an unheard answer
 	default:
 		r.unheard = false
@@ -159,24 +160,35 @@ func (c *clients) Answers() map[string]int {
 	return n
 }
 
-// serve starts n instances of the learner's program, plays the clients and
-// the quest's chaos against them, and waits until the replica set is whole
-// again. open counts the requests that never got an answer; clean reports
-// that every instance ended without an error.
-func (r *Runner) serve(ctx context.Context, q *Quest, bin string, n int, c *clients) (open int, clean bool, err error) {
-	svc := newService(bin, r.Out, c.answered, "-uri", r.Cluster.URI())
+// startService starts n instances of the learner's program. ok is false when
+// one of them does not begin to read requests, which has been reported then.
+func (r *Runner) startService(ctx context.Context, bin string, n int, onAnswer func(answer), args ...string) (svc *service, ok bool, err error) {
+	svc = newService(bin, r.Out, onAnswer, append([]string{"-uri", r.Cluster.URI()}, args...)...)
 	for i := range n {
 		if err := svc.Start(i); err != nil {
-			return 0, false, err
+			svc.Finish(0)
+			return nil, false, err
 		}
 	}
 	for i := range n {
 		if err := svc.WaitReady(ctx, i, 30*time.Second); err != nil {
 			svc.Finish(0)
-			c.file.Close()
 			r.printf("⚠️  Instance %d: %v\n", i, err)
-			return len(c.order), false, nil
+			return nil, false, nil
 		}
+	}
+	return svc, true, nil
+}
+
+// serve plays the clients and the quest's chaos against n instances of the
+// learner's program, and waits until the replica set is whole again. open
+// counts the requests that never got an answer; clean reports that every
+// instance ended without an error.
+func (r *Runner) serve(ctx context.Context, q *Quest, bin string, n int, c *clients) (open int, clean bool, err error) {
+	svc, ok, err := r.startService(ctx, bin, n, c.answered)
+	if !ok || err != nil {
+		c.file.Close()
+		return len(c.order), false, err
 	}
 	waitChaos := r.startChaos(ctx, q.Chaos, svc)
 	open = c.Play(ctx, svc, n)

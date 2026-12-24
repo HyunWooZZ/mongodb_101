@@ -1,0 +1,88 @@
+id: L4
+act: 1
+title: The Endless Backpack
+book: "Ch. 9 Application Design"
+guide: docs/levels/L4-the-endless-backpack.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the players:
+  - A backpack opens at once, with ten items or with ten thousand.
+  - No item ever gets lost.
+
+quests:
+  - id: L4-1
+    type: tutorial
+    title: Weigh a document
+    points: 10
+    goal: |
+      Let a document grow, and measure what it costs to read one field of it. Commands are in the
+      guide.
+    read: ["1. What a document costs"]
+    predict: ["L4-1 Prediction"]
+    answer: ["L4-1 Observation"]
+
+  - id: L4-2
+    type: mission
+    title: Four thousand swords
+    points: 40
+    goal: |
+      Most players carry a dozen items, and one collects everything. Each player's whole backpack
+      is one document, and it grows with every item. Store the items in a way that keeps every
+      document small and still opens a backpack with a read or two. All items count, also those
+      that the first screen does not show.
+    read: ["2. Embed or reference", "3. Between the two"]
+    predict: ["L4-2 Prediction"]
+    answer: ["L4-2 Design"]
+    run:
+      kind: backpack
+      program: ./levels/L4-the-endless-backpack/backpack
+      players: 1000
+      items: 12000
+      whale_items: 4000
+      rate: 3000
+      seed: 42
+      timeout: 60s
+    slos:
+      - sli: wrong_screens
+        op: "<="
+        target: 0
+        unit: players
+        why: The item a player just found is the one they look for.
+      - sli: wrong_counts
+        op: "<="
+        target: 0
+        unit: players
+        why: Items that are not on the first screen are easy to lose without noticing.
+      - sli: largest_document_kb
+        op: "<="
+        target: 16
+        unit: KB
+        why: The server reads and writes whole documents. At 16 MB it refuses the next item.
+      - sli: documents_per_screen
+        op: "<="
+        target: 3
+        unit: documents
+        why: This is the screen players open most. Every document it reads can be one more trip to the disk.
+      - sli: unanswered_requests
+        op: "<="
+        target: 0
+        unit: requests
+        why: A player without an answer keeps pressing the button.
+
+  - id: L4-3
+    type: exploration
+    title: Move while the game is on
+    points: 10
+    goal: |
+      Your new schema is ready, but a million players still have old documents, and the game does
+      not stop. Read about schema versions and plan the move.
+    read: ["4. Changing a schema that is in use"]
+    answer: ["L4-3 Exploration"]
+
+  - id: L4-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L4-4 Quiz 1", "L4-4 Quiz 2", "L4-4 Quiz 3"]
