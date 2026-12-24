@@ -1,0 +1,93 @@
+id: L6
+act: 2
+title: The Primary Is Gone
+book: "Ch. 10-13, 20 Replica Sets, Durability"
+guide: docs/levels/L6-the-primary-is-gone.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the payments team:
+  - A payment we confirmed is never lost, whichever server dies.
+  - A player is never charged twice for one payment.
+
+quests:
+  - id: L6-1
+    type: tutorial
+    title: Meet the replica set
+    points: 10
+    goal: |
+      Find the primary, read the oplog entry of a write, and watch an election. Commands are in
+      the guide.
+    read: ["1. One primary, and the oplog"]
+    predict: ["L6-1 Prediction"]
+    answer: ["L6-1 Observation"]
+
+  - id: L6-2
+    type: mission
+    title: Asked twice, charged once
+    points: 30
+    goal: |
+      Nothing fails tonight, except that some of your answers never reach the game server. It
+      cannot know that you stored the payment, so it sends the same one again. Every payment must
+      end up in the database once.
+    read: ["2. An answer can get lost"]
+    predict: ["L6-2 Prediction"]
+    run:
+      kind: payments
+      program: ./levels/L6-the-primary-is-gone/payments
+      payments: 2000
+      rate: 250
+      seed: 62
+      timeout: 40s
+      ask_again: 5s
+      unheard_ratio: 0.05
+    slos: &payments
+      - sli: lost_payments
+        op: "<="
+        target: 0
+        unit: payments
+        why: The game server hands out the item as soon as you confirm. A lost payment is an item nobody paid for.
+      - sli: duplicate_payments
+        op: "<="
+        target: 0
+        unit: payments
+        why: Every extra document is a second charge on a player's card.
+      - sli: unpaid_payments
+        op: "<="
+        target: 0
+        unit: payments
+        why: The shop may be slow during a failure, but every sale has to go through in the end.
+
+  - id: L6-3
+    type: boss
+    title: "The primary dies with your payments"
+    points: 50
+    goal: |
+      The same service on a bad night. Both secondaries crash, and for a few seconds the primary
+      goes on alone. Then the primary crashes too, just as the others start again. They elect a
+      new primary, and the old one comes back later. Every payment you confirmed must still be
+      there.
+    read: ["3. What a write concern promises", "4. Rollback", "5. Retryable writes"]
+    predict: ["L6-3 Prediction"]
+    answer: ["L6-3 Retrospective"]
+    run:
+      kind: payments
+      program: ./levels/L6-the-primary-is-gone/payments
+      payments: 5000
+      rate: 250
+      seed: 63
+      timeout: 75s
+      ask_again: 5s
+      unheard_ratio: 0.05
+    chaos:
+      - {at: 5s, action: crash_secondaries}
+      - {at: 9s, action: crash_primary}
+      - {at: 9s, action: return_secondaries}
+    slos: *payments
+
+  - id: L6-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L6-4 Quiz 1", "L6-4 Quiz 2", "L6-4 Quiz 3"]

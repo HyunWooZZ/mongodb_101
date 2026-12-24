@@ -8,7 +8,7 @@
 1. **Book + today's practice.** Levels follow *MongoDB: The Definitive Guide* (3rd ed., 2019, MongoDB 4.2) and add what changed since: the majority write concern default (5.0), time series collections, resharding, config shards, and self-managed search.
 2. **Graded by a ledger, not by feel.** quest plays the game clients. It records every request it sent and every answer your code gave, then compares them with what the database holds.
 3. **Numbers that repeat.** SLOs use counts that do not depend on how busy the machine is: acknowledged writes that are gone, items sold twice, documents examined per document returned, shards a query touched. Latency is shown, and graded only with a wide margin.
-4. **Failures are injected, not described.** `mongod` processes are killed and frozen while your code runs.
+4. **Failures are injected, not described.** `mongod` processes are killed while your code runs.
 5. **You write the code, without AI.** Starter code with `TODO` questions, hints that point to concepts, reference solutions on another branch.
 6. **A level exists only if it can fail.** Before a level is built, its wrong answers are written down. CI plays them: the starter and every wrong variant must fail, and the reference must pass.
 
@@ -20,7 +20,7 @@ quest (game clients) ── requests on stdin ──▶ your program ── driv
    │   └────────── answers on stdout ─────────────┘                       │
    │                                                                      │
    ├── ledger: every request and every answer                             │
-   ├── chaos: kill, freeze, and thaw mongod ──────────────────────────────┤
+   ├── chaos: kill mongod, hold it down, let it return ────────────────────┤
    └── referee: ledger vs. database, explain plans, shard statistics ─────┘
                        │
                 SLIs vs. SLOs → score (record/)
@@ -55,7 +55,10 @@ Measured on `mongo:9.0.9` with three members: freeze both secondaries for 4 seco
 | `w: "majority"` | held down until the election is over | 496 | **0** |
 | `w: 1` | restarted at once | 1,547 | **6** |
 
-In the last row the old primary is back before the election, so the others can still copy from it, and a wrong answer nearly passes. The supervisor therefore keeps a crashed member down until quest has seen a new primary.
+Two traps came out of trying it:
+
+- **A crashed primary that returns at once** (last row) is back before the election, so the others can still copy from it, and a wrong answer nearly passes. The supervisor keeps a crashed member down until quest has seen a new primary.
+- **A frozen secondary still receives.** The members above ran in separate containers. In the lab they share the host's network, where the kernel buffers far more: the primary kept sending its oplog into the sockets of the frozen members, and they read all of it when they woke up. `w: 1` lost 0 of 5,000 payments and passed. So boss fights crash the secondaries instead: what a dead process had not read is gone. The same answer then lost 981 of 5,000.
 
 ## 4. Grading
 

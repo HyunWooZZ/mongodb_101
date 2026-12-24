@@ -1,0 +1,66 @@
+# Partition Studio's operational database: the replica set "studio", three
+# members on localhost:27017, 27018, and 27019. scripts/cluster.sh creates the
+# ConfigMap "scripts" from scripts/ and forms the replica set.
+#
+# Members use the host's network, which k3d shares with this machine. A
+# driver connects to the names in the replica set's configuration, so the
+# same names have to work in pods and in your terminal.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo
+spec:
+  clusterIP: None
+  selector: {app: mongo}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo
+spec:
+  serviceName: mongo
+  replicas: 3
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels: {app: mongo}
+  template:
+    metadata:
+      labels: {app: mongo}
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: mongod
+          image: mongo:9.0.9
+          command:
+            - bash
+            - -c
+            - i=${POD_NAME##*-}; exec bash /scripts/member.sh "$i" $((27017 + i)) --replSet studio
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef: {fieldPath: metadata.name}
+          # No liveness probe: a member that quest froze or holds down must
+          # stay that way until quest brings it back.
+          readinessProbe:
+            exec:
+              command: ["bash", "-c", "</dev/tcp/localhost/$((27017 + ${POD_NAME##*-}))"]
+            periodSeconds: 2
+          resources:
+            requests: {memory: 400Mi, cpu: 200m}
+            limits: {memory: 900Mi}
+          volumeMounts:
+            - {name: data, mountPath: /data/db}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+      volumes:
+        - name: scripts
+          configMap: {name: scripts}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 2Gi

@@ -1,0 +1,246 @@
+package quest
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+	"sync"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
+)
+
+// Components are the optional parts of the lab that scripts/cluster.sh can
+// start, and that a level may list under needs.
+var Components = []string{}
+
+const (
+	members   = 3
+	firstPort = 27017
+	// URI is the address of the lab's replica set, for quest and for the
+	// programs it runs.
+	URI = "mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=studio"
+)
+
+// Cluster is the lab's replica set "studio". Its mongod processes run under
+// scripts/member.sh, which is how quest freezes, crashes, and holds them.
+type Cluster struct {
+	// Dev uses the Docker container of scripts/dev-lab.sh instead of k3s.
+	Dev bool
+
+	mu     sync.Mutex
+	client *mongo.Client
+	direct [members]*mongo.Client
+}
+
+func NewCluster() *Cluster { return &Cluster{Dev: os.Getenv("QUEST_DEV_LAB") != ""} }
+
+// Client is connected to the replica set as a whole.
+func (c *Cluster) Client() (*mongo.Client, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.client != nil {
+		return c.client, nil
+	}
+	cl, err := mongo.Connect(options.Client().ApplyURI(URI).SetAppName("quest"))
+	c.client = cl
+	return cl, err
+}
+
+// member is connected to member i alone, whatever its state.
+func (c *Cluster) member(i int) (*mongo.Client, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.direct[i] != nil {
+		return c.direct[i], nil
+	}
+	cl, err := mongo.Connect(options.Client().
+		ApplyURI(fmt.Sprintf("mongodb://localhost:%d/?directConnection=true", firstPort+i)).
+		SetAppName("quest").
+		SetReadPreference(readpref.Nearest()).
+		SetServerSelectionTimeout(time.Second))
+	c.direct[i] = cl
+	return cl, err
+}
+
+func (c *Cluster) Close(ctx context.Context) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, cl := range append(c.direct[:], c.client) {
+		if cl != nil {
+			_ = cl.Disconnect(ctx)
+		}
+	}
+	c.client, c.direct = nil, [members]*mongo.Client{}
+}
+
+// sh runs a shell script where member i's mongod runs.
+func (c *Cluster) sh(ctx context.Context, i int, script string) (string, error) {
+	args := []string{"kubectl", "-n", "mongo", "exec", fmt.Sprintf("mongo-%d", i), "--", "bash", "-c", script}
+	if c.Dev {
+		args = []string{"docker", "exec", "mongoquest-dev", "bash", "-c", script}
+	}
+	out, err := exec.CommandContext(ctx, args[0], args[1:]...).CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("member %d: %w: %s", i, err, strings.TrimSpace(string(out)))
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+func (c *Cluster) signal(ctx context.Context, sig string, is ...int) error {
+	for _, i := range is {
+		if _, err := c.sh(ctx, i, fmt.Sprintf(`kill -%s "$(cat /tmp/member-%d.pid)"`, sig, i)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Freeze stops members without ending them: they keep their connections and
+// answer nobody.
+func (c *Cluster) Freeze(ctx context.Context, is ...int) error { return c.signal(ctx, "STOP", is...) }
+
+// Crash kills member i with SIGKILL and keeps it down until Release.
+//
+// Without the hold, a crashed primary is back before the election, the
+// others copy what only it had, and a wrong write concern loses nothing
+// (docs/design.md, "Making failures fair").
+func (c *Cluster) Crash(ctx context.Context, i int) error {
+	_, err := c.sh(ctx, i, fmt.Sprintf(`touch /tmp/member-%[1]d.hold && kill -KILL "$(cat /tmp/member-%[1]d.pid)"`, i))
+	return err
+}
+
+// Release lets a crashed member start again.
+func (c *Cluster) Release(ctx context.Context, i int) error {
+	_, err := c.sh(ctx, i, fmt.Sprintf(`rm -f /tmp/member-%d.hold`, i))
+	return err
+}
+
+// Restore undoes whatever chaos left behind: frozen and held members.
+func (c *Cluster) Restore(ctx context.Context) error {
+	var errs []error
+	for i := range members {
+		_, err := c.sh(ctx, i, fmt.Sprintf(`rm -f /tmp/member-%[1]d.hold; [ ! -e /tmp/member-%[1]d.pid ] || kill -CONT "$(cat /tmp/member-%[1]d.pid)" 2>/dev/null || true`, i))
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
+// Primary returns the member that is primary now, not counting except (-1
+// for none): a member that is about to die can still call itself primary. It
+// answers as soon as one is found, without waiting for members that are down.
+func (c *Cluster) Primary(ctx context.Context, except int) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
+	defer cancel()
+	found := make(chan int, members)
+	for i := range members {
+		go func() {
+			if i == except || !c.isPrimary(ctx, i) {
+				i = -1
+			}
+			found <- i
+		}()
+	}
+	for range members {
+		if i := <-found; i >= 0 {
+			return i, nil
+		}
+	}
+	return -1, errors.New("no primary")
+}
+
+func (c *Cluster) isPrimary(ctx context.Context, i int) bool {
+	cl, err := c.member(i)
+	if err != nil {
+		return false
+	}
+	var hello struct {
+		Primary bool `bson:"isWritablePrimary"`
+	}
+	err = cl.Database("admin").RunCommand(ctx, bson.D{{Key: "hello", Value: 1}}).Decode(&hello)
+	return err == nil && hello.Primary
+}
+
+// WaitPrimary waits for a primary other than except.
+func (c *Cluster) WaitPrimary(ctx context.Context, except int, timeout time.Duration) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	for {
+		if i, err := c.Primary(ctx, except); err == nil {
+			return i, nil
+		}
+		select {
+		case <-ctx.Done():
+			return -1, fmt.Errorf("no new primary within %s", timeout)
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}
+
+// WaitHealthy waits until one member is primary, the others are secondaries,
+// and every member has applied the newest write.
+func (c *Cluster) WaitHealthy(ctx context.Context, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	state := "no answer"
+	for {
+		var ok bool
+		if ok, state = c.healthy(ctx, state); ok {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("the replica set is not healthy after %s: %s (try `quest doctor`)", timeout, state)
+		case <-time.After(250 * time.Millisecond):
+		}
+	}
+}
+
+func (c *Cluster) healthy(ctx context.Context, last string) (bool, string) {
+	i, err := c.Primary(ctx, -1)
+	if err != nil {
+		return false, last
+	}
+	cl, err := c.member(i)
+	if err != nil {
+		return false, err.Error()
+	}
+	var st struct {
+		Members []struct {
+			Name   string `bson:"name"`
+			State  string `bson:"stateStr"`
+			Optime struct {
+				TS bson.Timestamp `bson:"ts"`
+			} `bson:"optime"`
+		} `bson:"members"`
+	}
+	sctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	if err := cl.Database("admin").RunCommand(sctx, bson.D{{Key: "replSetGetStatus", Value: 1}}).Decode(&st); err != nil {
+		return false, err.Error()
+	}
+	var states []string
+	var newest, oldest bson.Timestamp
+	secondaries := 0
+	for n, m := range st.Members {
+		states = append(states, m.Name+" "+m.State)
+		if m.State == "SECONDARY" {
+			secondaries++
+		}
+		if n == 0 || m.Optime.TS.After(newest) {
+			newest = m.Optime.TS
+		}
+		if n == 0 || m.Optime.TS.Before(oldest) {
+			oldest = m.Optime.TS
+		}
+	}
+	// The primary writes a no-op every 10 seconds, so allow a small gap.
+	caughtUp := newest.T-oldest.T <= 1
+	return secondaries == members-1 && caughtUp, strings.Join(states, ", ")
+}
