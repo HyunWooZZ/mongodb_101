@@ -1,0 +1,36 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L11-1:
+  review: |
+    A new stream begins now. What happened before is only seen if you say where to begin: after a resume token, or at a point in time.
+    The _id of every change is its resume token.
+
+L11-2:
+  hints:
+    - "Two things are missing: a memory that survives a crash, and certainty that this memory fits the totals. What would the program have to remember?"
+    - "Read how a stream is resumed, and where the token comes from: https://www.mongodb.com/docs/manual/changeStreams/#resume-a-change-stream"
+    - "Ideas. (1) Save the totals and the resume token in one transaction, for a batch of changes at a time. (2) Make counting idempotent: keep the last token in every player's row, and skip changes that are not newer; then a batch can be repeated without harm. (3) Save the token after the totals, and accept that a crash counts some purchases twice. Check that one against the SLOs."
+    - "Last resort, the contract and the Java you need. Done when: the totals and the token of the last change in them change together, or not at all; every start continues after the saved token; and the very first start saves where it begins, before it counts anything. Java: change.getResumeToken() is a BsonDocument that you can store in a field; before the first change there is no token, but any operation in a ClientSession tells you the server's time (session.getOperationTime()), and watch(...).startAtOperationTime takes it; watch(...).resumeAfter(token); collect changes in a List<WriteModel<Document>> of UpdateOneModel, and write it with bulkWrite(session, ...) inside session.withTransaction. A batch ends when tryNext() returns null or it is large enough."
+  review: |
+    The resume token is your place in the stream. Saving it before the totals loses the batch that was in progress, and saving it afterwards counts it twice.
+    In one transaction there is no "between". After a crash either both are there, or neither, and then the batch comes again.
+    The first start is the case that is easy to forget: a program that dies before it has ever saved a token begins again at a later "now".
+    Batches keep it fast: one transaction for a hundred changes costs little more than one for a single change.
+
+L11-3:
+  hints:
+    - "The stream itself survives the failover: the driver opens it again after the last change it has seen. Which writes of yours can fail in that moment?"
+    - "Every write your program makes may be cut off: the totals, the token, or the commit of both. Look again at what withTransaction does about that (L8)."
+    - "The contract. Done when: a batch is only forgotten in memory after its transaction was committed; and an exception ends the program instead of being ignored, so that the next start continues from the last saved token."
+  review: |
+    A change stream shows only changes that a majority of the members has. So nothing you have counted can be rolled back later, whatever happens to the primary.
+    The program may end with an exception while there is no primary. That is fine, as long as someone starts it again: its place is saved.
+    Exactly once is not a feature of the stream. It comes from storing the result and the place together.
+
+L11-4:
+  review: |
+    1. As long as the change is still in the oplog. The oplog has a size, and old entries fall out. After that the stream answers ChangeStreamHistoryLost, and the total has to be built again from the purchases, together with a new starting point.
+    2. Deletes, several changes to one document between two queries, and documents that are written late with an earlier time. And it has to run even if nothing happens.
+    3. You can, at the beginning: that is how a new total starts. But the collection grows without end, and the total should be right a second after a purchase.

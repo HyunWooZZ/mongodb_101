@@ -1,0 +1,88 @@
+id: L12
+act: 4
+title: A Million Heartbeats
+book: "Since the book: time series collections (MongoDB 5.0)"
+guide: docs/levels/L12-a-million-heartbeats.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the operations team:
+  - Every heartbeat of the last 30 days is there, and costs next to nothing.
+  - A server that falls silent is visible.
+
+quests:
+  - id: L12-1
+    type: tutorial
+    title: Look inside a bucket
+    points: 10
+    goal: |
+      Store the same measurements in a plain and in a time series collection, compare their sizes,
+      and look at what the server really stores. Commands are in the guide.
+    read: ["1. Measurements are different"]
+    predict: ["L12-1 Prediction"]
+    answer: ["L12-1 Observation"]
+
+  - id: L12-2
+    type: mission
+    title: Thirty days on a small disk
+    points: 40
+    goal: |
+      A hundred servers send a heartbeat every 30 seconds, and the disk is full after a week. Give
+      the heartbeats a collection that is made for them: small, quick to ask about one server, and
+      free of anything older than 30 days.
+    read: ["2. Time field and meta field", "3. What a query reads"]
+    predict: ["L12-2 Prediction"]
+    run:
+      kind: heartbeats
+      script: levels/L12-a-million-heartbeats/heartbeats.js
+      servers: 100
+      hours: 8
+      seed: 122
+    slos:
+      - sli: bytes_per_heartbeat
+        op: "<="
+        target: 25
+        unit: bytes
+        why: A hundred servers send nine million heartbeats in 30 days. Every byte counts nine million times, on every member.
+      - sli: documents_read
+        op: "<="
+        target: 10
+        unit: documents
+        why: During an incident ten people look at the same server at once.
+      - sli: retention_error_days
+        op: "<="
+        target: 0
+        unit: days
+        why: Shorter breaks our promise, and longer fills the disk. Nobody will remember to delete by hand.
+
+  - id: L12-3
+    type: mission
+    title: The gap in the graph
+    points: 30
+    goal: |
+      The graph of the server load is drawn from a report with one document per server and ten
+      minutes. When a server sent nothing, there is no document, and the graph hides the outage.
+      Every window has to be there, with a zero where nothing came. This quest uses your
+      collection from L12-2.
+    read: ["4. Time without data"]
+    predict: ["L12-3 Prediction"]
+    run:
+      kind: heartbeats
+      script: levels/L12-a-million-heartbeats/heartbeats.js
+      report: levels/L12-a-million-heartbeats/report.js
+      servers: 40
+      hours: 8
+      seed: 123
+    slos:
+      - sli: wrong_windows
+        op: "<="
+        target: 0
+        unit: windows
+        why: The window that is missing is the one that mattered.
+
+  - id: L12-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L12-4 Quiz 1", "L12-4 Quiz 2", "L12-4 Quiz 3"]

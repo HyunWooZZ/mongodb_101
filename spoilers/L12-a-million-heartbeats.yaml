@@ -1,0 +1,36 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L12-1:
+  review: |
+    The server groups measurements with the same meta field and nearby times into buckets, and stores each field as a compressed column. Times that are 30 seconds apart and numbers that hardly change need almost no space.
+    You see single measurements. The buckets are the server's business.
+
+L12-2:
+  hints:
+    - "Look at the numbers that quest prints. One of them comes from storing the same names, the same server, and nearly the same time again and again."
+    - "Read how to create a time series collection, and what its fields are for: https://www.mongodb.com/docs/manual/core/timeseries/timeseries-procedures/"
+    - "After the collection is right, look at documents_read. The server sorts its buckets by the whole meta field. The question names only a part of it, server.id. What helps a query find a part of something?"
+    - "The contract. Done when: the time field is at, and the meta field is server; an index on the server's ID and the time leads to one server's buckets; and the collection itself expires its data after 30 days, given in seconds. All of that fits into createCollection and one createIndex."
+  review: |
+    With server as the meta field, the heartbeats of one server share buckets, and their columns are nearly constant. That is where the factor of ten comes from.
+    Without a meta field the buckets are still small, but every one holds all servers, and a question about one server has to open all buckets of that time.
+    The index on server.id was still needed: the built-in one is on the whole meta field, and nobody asks for { id, region } as a whole.
+    expireAfterSeconds removes whole buckets, which is far cheaper than deleting documents one by one.
+
+L12-3:
+  hints:
+    - "$group cannot make a group of nothing. The missing windows have to be added after it, or before."
+    - "There is a stage that adds documents for missing steps in a sequence: https://www.mongodb.com/docs/manual/reference/operator/aggregation/densify/"
+    - "The stage works on one field and can do it for each server separately. Look at the shape of your documents after $group: the time is inside _id. And what do the added documents have in their other fields?"
+    - "The contract. Done when: the time is a field of its own while the gaps are filled, for each server from the first window to the last one of all; a window that was added gets heartbeats 0; and the documents have their old shape again at the end. $densify with partitionByFields and bounds \"full\", then $set or $project with $ifNull."
+  review: |
+    $densify adds what is missing in a sequence, for every server on its own. bounds: "full" runs from the first to the last time of the whole collection, so a server that was silent at the end shows up as well.
+    0 heartbeats is a fact. The number of players in that window is not known, so it stays empty: a 0 would claim that everyone had left.
+
+L12-4:
+  review: |
+    1. What names the source and does not change: server, region, version. Not a measurement, and nothing that is different every time, such as a request ID: every new value starts new buckets, and nothing can be compressed.
+    2. Change or delete single measurements at will, watch it with a change stream, use it in a transaction, or have unique indexes. It is made for adding and reading.
+    3. 0 when the absence is the information (heartbeats, sales). The last value when the thing goes on in between (a temperature, a price). Empty when you do not know. $fill does the second.

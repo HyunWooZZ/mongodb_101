@@ -53,7 +53,10 @@ while read -r variant quest want <&3; do
   ran=$((ran + 1))
   git checkout -q -- "levels/$LEVEL"
   if [[ "$variant" != "starter" ]]; then
-    rsync -a --exclude setup.sh "$SOL_DIR/$variant/" "$LEVEL_DIR/"
+    # Not the variant's own file times: Gradle takes a file for unchanged when
+    # its size and time are, and two variants can differ in the order of two
+    # lines. It would then play the variant before this one again.
+    rsync -a --no-times --ignore-times --exclude setup.sh "$SOL_DIR/$variant/" "$LEVEL_DIR/"
     if [[ -f "$SOL_DIR/$variant/setup.sh" ]]; then
       echo "::group::$variant / $quest setup.sh"
       bash -euo pipefail "$SOL_DIR/$variant/setup.sh" </dev/null
