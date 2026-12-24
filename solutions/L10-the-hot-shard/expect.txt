@@ -1,0 +1,9 @@
+# variant    quest  expected
+# starter: copies by hand, and loses what is written meanwhile.
+starter      L10-2  fail
+# hashedguild: a hash of one value is one value.
+hashedguild  L10-2  fail
+# refine: a longer key; the balancer divides the guild.
+refine       L10-2  pass
+# final: resharding.
+final        L10-2  pass

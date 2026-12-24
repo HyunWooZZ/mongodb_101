@@ -1,0 +1,11 @@
+# variant  quest  expected
+# starter: a key that grows, so every new match goes to the last range.
+starter    L9-2  fail
+# region: few values, one of them very common, and unknown to one query.
+region     L9-2  fail
+# hashedid: spreads the writes, and most queries have to ask every shard.
+hashedid   L9-2  fail
+# compound: ranges of players. As good as final, once the balancer is done.
+compound   L9-2  pass
+# final: hashed players.
+final      L9-2  pass
