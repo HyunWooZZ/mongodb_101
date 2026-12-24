@@ -1,0 +1,7 @@
+# variant  quest  expected
+# starter: counts operations, so it cries on a busy night and sleeps else.
+starter  L14-2  fail
+# running: sees what runs now, and so neither the idle nor the late.
+running  L14-2  fail
+# final: scans, idle transactions, and the members' last operations.
+final    L14-2  pass

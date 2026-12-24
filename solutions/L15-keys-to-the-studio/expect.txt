@@ -1,0 +1,9 @@
+# variant  quest  expected
+# starter: every team can read and write everything.
+starter  L15-2  fail
+# builtin: roles for a whole database, so support reads all of players.
+builtin  L15-2  fail
+# hiding: a view that hides one secret field and shows the other.
+hiding   L15-2  fail
+# final: a role per team, and a view that lists its fields.
+final    L15-2  pass

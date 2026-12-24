@@ -1,0 +1,9 @@
+# variant    quest  expected
+# starter: puts the whole database back to last night.
+starter    L16-2  fail
+# dumponly: leaves the players alone, but loses a day of purchases.
+dumponly   L16-2  fail
+# replayall: replays the accident, too.
+replayall  L16-2  fail
+# final: dump and oplog up to the accident, on a second mongod.
+final      L16-2  pass

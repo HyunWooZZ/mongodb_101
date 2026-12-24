@@ -1,0 +1,9 @@
+# variant  quest  expected
+# starter: the inherited code of the earlier levels. Their CI plays the other
+# wrong answers.
+starter  L17-1  fail
+# final: the references of L2, L6, L8, and L11.
+final    L17-1  pass
+final    L17-2  pass
+final    L17-3  pass
+final    L17-4  pass
