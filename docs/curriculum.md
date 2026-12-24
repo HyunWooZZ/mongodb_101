@@ -20,8 +20,8 @@ Status: ⬜ planned · 🚧 in progress · ✅ playable and verified in CI
 | Level | Book | You learn | Graded by | Must fail |
 |---|---|---|---|---|
 | ✅ L6 The Primary Is Gone | 10–13, 20 | Oplog, elections, rollback, write concern, retryable writes | Acknowledged payments lost, payments stored twice | `w: 1`; retrying by hand with a new `_id` |
-| ⬜ L7 Yesterday's Balance | 11–12 | Read preference, read concern, causal consistency | Stale reads, share of reads the primary serves | Secondary reads without a session; everything from the primary |
-| ⬜ L8 The Trade | 8 | Transactions, write conflicts, unknown commit results | Gems created or destroyed, trades refused without a reason | Two separate updates; a transaction without a retry; side effects inside the callback |
+| ✅ L7 Yesterday's Balance | 11–12 | Read preference, read concern, causal consistency | Stale reads, share of reads the primary serves | Secondary reads without a session; everything from the primary |
+| ✅ L8 The Trade | 8 | Transactions, write conflicts, unknown commit results | Gems created or destroyed, trades refused without a reason | Two separate updates; a transaction without a retry; side effects inside the callback; no record of the trade |
 
 ## Act 3 · Outgrowing one replica set
 

@@ -55,10 +55,11 @@ Measured on `mongo:9.0.9` with three members: freeze both secondaries for 4 seco
 | `w: "majority"` | held down until the election is over | 496 | **0** |
 | `w: 1` | restarted at once | 1,547 | **6** |
 
-Two traps came out of trying it:
+Traps that came out of trying it:
 
 - **A crashed primary that returns at once** (last row) is back before the election, so the others can still copy from it, and a wrong answer nearly passes. The supervisor keeps a crashed member down until quest has seen a new primary.
 - **A frozen secondary still receives.** The members above ran in separate containers. In the lab they share the host's network, where the kernel buffers far more: the primary kept sending its oplog into the sockets of the frozen members, and they read all of it when they woke up. `w: 1` lost 0 of 5,000 payments and passed. So boss fights crash the secondaries instead: what a dead process had not read is gone. The same answer then lost 981 of 5,000.
+- **A crashed program leaves its transactions open.** In L8 an instance dies while its transactions hold popular wallets. The server clears them up after 60 seconds by default, and the reference solution stood still for 87 seconds. quest sets the limit to 5 seconds while the service runs, and the guide explains why.
 
 ## 4. Grading
 

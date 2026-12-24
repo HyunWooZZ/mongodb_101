@@ -1,0 +1,36 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L8-1:
+  review: |
+    Until the commit, others see the old values. A write to a document that an open transaction has changed fails inside another transaction with WriteConflict, and outside of one it waits.
+    An aborted transaction leaves nothing behind. Whoever lost the collision has to run the whole transaction again, from its first read.
+
+L8-2:
+  hints:
+    - "Three things can go wrong here: a crash between two writes, two trades that touch one wallet, and the same trade asked twice. A transaction solves one of them by itself. Which one?"
+    - "Read about the callback API, and about which errors it handles for you: https://www.mongodb.com/docs/manual/core/transactions-in-applications/"
+    - "Ideas for 'the same trade again'. (1) Insert the trade with its tradeId as _id inside the transaction, together with the answer; a repeated request finds it there. (2) Keep the last trade IDs inside each wallet, and put them into the update's filter; then think about how long that list gets. Whichever you take, the refusals need an answer that lasts, too."
+    - "Last resort, the contract and the Java you need. Done when: both wallets and the record of the trade change in one transaction; the payer's update has the condition 'enough gems' in its filter; a trade that is recorded already gets its recorded answer; and the mail is sent after the transaction, only by the run that did the trade. Java: client.startSession(), session.withTransaction(() -> ...) returns the callback's result; pass the session to every operation inside; UpdateResult.getModifiedCount()."
+  review: |
+    The transaction makes two wallets and the trade's record change together, or not at all. A crash can no longer fall between them.
+    withTransaction runs the callback again after a collision. So everything inside must be harmless when it runs twice: database writes are, because the failed attempt is undone. A mail is not.
+    When the instance crashed, its open transactions stayed behind and blocked their wallets until the server cleared them up. Your service saw that as more collisions, and went on trying.
+    The record of the trade makes a repeated request harmless. It has to be written in the same transaction; written before or after, a crash can separate the two again.
+
+L8-3:
+  hints:
+    - "Follow a trade whose commit was sent and never answered. The game server will ask again. What does your service find?"
+    - "withTransaction knows two error labels: one means 'run it all again', the other 'send the commit again'. Look them up in the page on transactions in applications."
+    - "The contract. Done when: no exception between 'commit' and the answer turns into OK; and the answer to a repeated trade comes from the record, not from trying again."
+  review: |
+    A commit whose answer got lost has happened, or has not. The driver sends the commit again, which is safe: the server commits a transaction only once.
+    If the program dies as well, only the record of the trade can tell. That is why it was worth writing.
+    Trades waited while there was no primary. They were late, and they were right.
+
+L8-4:
+  review: |
+    1. When both are in one document, or can be. Or when the second change can be repeated until it works, such as adding to a list that is read later.
+    2. It may run several times, and only the last run counts. The mails of the other runs were about trades that never happened.
+    3. Its writes block others, its old snapshot has to be kept in the cache, and after 60 seconds (transactionLifetimeLimitSeconds) the server aborts it.
