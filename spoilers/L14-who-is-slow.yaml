@@ -17,6 +17,7 @@ L14-2:
   review: |
     All three are causes, or close to one. Their healthy value is zero, so the limit is easy to choose, and a busy evening does not change it.
     The forgotten transaction does nothing at all. In any list of slow operations it is missing, and that is why it needs a look of its own.
+    A member that is down or RECOVERING has no lag to measure. A check that looks only at secondaries is silent about it, so treat a missing member as one that is infinitely far behind.
     A name in the alarm is half of the repair: the person on call knows where to look first.
 
 L14-3:

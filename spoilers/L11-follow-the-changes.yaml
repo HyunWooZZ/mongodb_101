@@ -17,6 +17,7 @@ L11-2:
     The resume token is your place in the stream. Saving it before the totals loses the batch that was in progress, and saving it afterwards counts it twice.
     In one transaction there is no "between". After a crash either both are there, or neither, and then the batch comes again.
     The first start is the case that is easy to forget: a program that dies before it has ever saved a token begins again at a later "now".
+    The reference solution does three more things that this quest does not test. It saves its place in quiet times, too, so that the oplog does not outrun it. It moves its place only from where it left it, so that a second copy of the program cannot count twice. And it stops if the collection is dropped.
     Batches keep it fast: one transaction for a hundred changes costs little more than one for a single change.
 
 L11-3:

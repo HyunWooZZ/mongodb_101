@@ -32,5 +32,5 @@ L12-3:
 L12-4:
   review: |
     1. What names the source and does not change: server, region, version. Not a measurement, and nothing that is different every time, such as a request ID: every new value starts new buckets, and nothing can be compressed.
-    2. Change or delete single measurements at will, watch it with a change stream, use it in a transaction, or have unique indexes. It is made for adding and reading.
+    2. Change or delete single measurements at will, watch it with a change stream, write to it in a transaction, or have unique indexes. It is made for adding and reading.
     3. 0 when the absence is the information (heartbeats, sales). The last value when the thing goes on in between (a temperature, a price). Empty when you do not know. $fill does the second.

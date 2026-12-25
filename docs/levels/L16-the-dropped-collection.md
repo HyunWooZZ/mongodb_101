@@ -12,7 +12,9 @@
 
 ### 1. A dump is a photograph
 
-`mongodump` reads all documents and writes them to files. It shows the database at one moment. What happened afterwards is not in it, and with one dump per night that can be a whole day.
+`mongodump` reads all documents and writes them to files. What happened afterwards is not in it, and with one dump per night that can be a whole day.
+
+It is a photograph with a long exposure. While it reads, the game goes on, so a document that is read first is older than one that is read last. Two documents that belong together may not fit. `mongodump --oplog` also writes down what changed meanwhile, and `mongorestore --oplogReplay` makes one moment out of it. That works only for a dump of the whole server, not with `--db` or `--collection`, and not for a sharded cluster. This level's dump is without it. The oplog of the running replica set does the same for you, as you will see.
 
 A replica set does not help here. The drop reached all members within milliseconds.
 
@@ -28,7 +30,7 @@ Every write since a while ago is in the oplog, in its order and with its time (L
   └──────────── wanted: up to here ───────┘               └─ and these
 ```
 
-The oplog has a fixed size and forgets its oldest entries. It is a film of the last hours or days, not of everything.
+The oplog has a fixed size and forgets its oldest entries. It is a film of the last hours or days, not of everything. If it no longer reaches back to the dump, the part in between is lost, and **nothing tells you so**: the restore runs through, and its result is wrong. Compare the oldest entry with the time of the dump first.
 
 ### 3. Dump and oplog together
 
@@ -93,7 +95,7 @@ What did `$inc` become in the oplog, and where are the two inserts? (Look for `a
 ## Why this way? / Other options
 
 - **Snapshots of the disk** take seconds, also for terabytes, and are quick to put back. You get everything as it was, not one collection.
-- **A delayed secondary** (`secondaryDelaySecs`) is an hour behind on purpose. For an hour after a mistake it still has the data, ready to be copied.
+- **A delayed secondary** (`secondaryDelaySecs`, always hidden and with priority 0) is an hour behind on purpose. For an hour after a mistake it still has the data, ready to be copied.
 - **Copying the oplog continuously** to another place makes a restore possible to any second, also after the oplog has moved on. Tools such as Percona Backup for MongoDB and the managed services do it.
 - **Rights** (L15) would have made this story impossible: the shop's user may not drop anything.
 

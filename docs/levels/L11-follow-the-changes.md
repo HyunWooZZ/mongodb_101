@@ -36,7 +36,9 @@ A stream that is opened without a starting point begins now. To go on where it w
 
 Mind the very first start. It has no token yet, so it begins now, and "now" is later when it has to be started a second time. Before the first change arrives there is nothing to resume after, but a stream can also start at a **time** (`startAtOperationTime`).
 
-The changes come from the oplog, and the oplog has a limited size. A token is good for as long as its change is still there.
+The changes come from the oplog, and the oplog has a limited size. A token is good for as long as its change is still there. That can hurt a program that has missed nothing: if the shop is quiet for a week, the last token is a week old, and other collections have filled the oplog meanwhile. The cursor has a newer token even if nothing arrives (`getResumeToken()`). Save it now and then.
+
+If somebody drops or renames the collection, the stream ends with an `invalidate` event. A pipeline that lets only inserts through hides it, and the program then waits for ever for changes that cannot come. No `resumeAfter` gets past it. `startAfter` does, once a person has decided that going on is right.
 
 ### 3. Two writes, one crash
 
@@ -101,7 +103,7 @@ Write what you saw under **L11-1 Observation**, then run `quest check L11-1`.
 - **Kafka in between**: Debezium reads the change stream and writes it to a topic, and any number of programs read from there at their own speed. [Kafka Quest](https://github.com/HyunWooZZ/kafka_101) does the same for PostgreSQL in its L11.
 - **An aggregation every few minutes** (`$merge`, L5) is simpler. It is a good choice if the total may be a few minutes old.
 - **Let the shop write the total** in the same transaction as the purchase. Then there is nothing to follow, but the shop has to know about everyone who wants to know something.
-- **One place per program**: several programs can follow the same collection, each with its own token. Two copies of the same program would count everything twice, unless they divide the changes between them.
+- **One place per program**: several programs can follow the same collection, each with its own token. Two copies of the same program count everything twice, and a deployment that starts the new one before it stops the old one gives you two. A cheap protection: move your place only if it is still where you left it, and stop if it is not.
 
 ## Official documentation
 

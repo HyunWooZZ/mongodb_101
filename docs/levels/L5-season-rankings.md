@@ -49,6 +49,8 @@ Check with `explain`, not with hope.
 | `$out` | written | removed: the whole collection is replaced in one step |
 | `$merge` | inserted, replaced, merged, or changed by a pipeline, as you say | stay as they are |
 
+`$out` cannot write to a sharded collection. `$merge` can.
+
 Ask of every script that runs again: what does it do to what the last run left behind?
 
 ## Quests

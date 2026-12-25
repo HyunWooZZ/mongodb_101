@@ -16,7 +16,7 @@ L4-2:
   review: |
     What belongs on the screen is a small, bounded part of the data, so it can live in the player's document. The full list grows without a limit, so it cannot.
     $push with $sort and $slice does it in one atomic update: add the item, sort by the time it was found, keep twenty. The order of arrival no longer matters.
-    The price is a second write and a copy that can differ from the original if the program dies between the two. L8 shows how to make two writes one.
+    The price is a second write. If the program dies between the two, the count is wrong for good, because the item is there already when the game asks again. The reference solution puts both into one transaction, which is the subject of L8. A solution without it passes here, where nothing crashes.
 
 L4-3:
   review: |

@@ -16,6 +16,9 @@
 
 // TODO(L15-2): list for each team the collections and the actions it needs.
 // What can a member of the shop's team do with this role?
+//
+// Lab only: at work no password is in a file. Ask for it (passwordPrompt()),
+// or read it from a secret store. Keep these here, so that quest can log in.
 for (const team of ["shop", "support", "analytics", "operator"]) {
   db.createUser({
     user: team,

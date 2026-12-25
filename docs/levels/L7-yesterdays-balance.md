@@ -48,7 +48,9 @@ earn     ──▶ primary     "done, at 17:03:22 #4"
 balance, after 17:03:22 #4 ──▶ member 2     waits ... applies #4 ... answers 150
 ```
 
-A **causally consistent session** does this for you: the session remembers the time of its last operation and sends it with the next one. Your own writes are always visible to your later reads, whichever member answers.
+A **causally consistent session** does this for you: the session remembers the time of its last operation and sends it with the next one. Your own writes are visible to your later reads, whichever member answers.
+
+The full promise needs a majority on both sides: majority writes, which are the default, **and** read concern `majority`. With `local` reads the session waits just the same, but in a network partition it may be waiting for a member of the wrong side, whose data is thrown away later.
 
 A session belongs to one program. If the next request arrives somewhere else, only the times it knows can be passed on:
 
@@ -65,7 +67,7 @@ The **read concern** says what kind of data a member may return:
 |---|---|---|---|
 | `local` (default) | what this member has | yes | yes |
 | `majority` | what this member knows a majority has | no | yes |
-| `linearizable` (primary only) | every write that was confirmed before the read began | no | no, but slow |
+| `linearizable` (primary only) | every write that was confirmed before the read began | no | no, but slow, and without a majority it waits for ever: always set `maxTimeMS` |
 
 `majority` answers "is this certain?", not "is this new?". Freshness comes from the primary, or from causal consistency.
 

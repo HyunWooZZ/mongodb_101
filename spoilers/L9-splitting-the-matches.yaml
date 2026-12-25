@@ -17,6 +17,7 @@ L9-2:
   review: |
     Every query of the game is about one player, so a key that starts with playerId sends each of them to a single shard. Matches of thousands of players arrive mixed, so they spread.
     With { playerId: "hashed" } both shards get half of the possible hashes from the start. With { playerId: 1, startedAt: 1 } the balancer has to move ranges first, and afterwards a player's matches lie next to each other in the order of time.
+    The key is not the index for every query. "The newest matches of this player" still wants one of its own, { playerId: 1, startedAt: -1 }, unless the key is that already (L3).
     Hashing startedAt or _id spreads the writes just as well. Then no query knows where to look, and each one asks every shard.
 
 L9-3:
