@@ -72,6 +72,7 @@ w = 1
 // ... then shell 2:
 w = 2      // read the error
 
+// Is it there yet?
 x.ready    // repeat until it says true
 y          // says nothing
 `}

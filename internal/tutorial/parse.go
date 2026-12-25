@@ -14,6 +14,7 @@ package tutorial
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -104,7 +105,11 @@ func (b Block) Steps() []Step {
 	flush := func() {
 		code := strings.Join(lines, "\n")
 		lines = nil
-		if strings.TrimSpace(code) == "" {
+		// Comments alone are nothing to run.
+		if !slices.ContainsFunc(strings.Split(code, "\n"), func(l string) bool {
+			l = strings.TrimSpace(l)
+			return l != "" && !strings.HasPrefix(l, "//")
+		}) {
 			return
 		}
 		for _, s := range shells {
