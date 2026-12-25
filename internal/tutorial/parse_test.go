@@ -73,14 +73,14 @@ w = 1
 w = 2      // read the error
 
 x.ready    // repeat until it says true
-y
+y          // says nothing
 `}
 	want := []Step{
 		{Shell: 1, Code: "// In both shells, first\nw = 1"},
 		{Shell: 2, Code: "// In both shells, first\nw = 1"},
 		{Shell: 2, Code: "// ... then shell 2:\nw = 2      // read the error", Fails: true},
 		{Shell: 2, Code: "x.ready    // repeat until it says true", Repeat: true},
-		{Shell: 2, Code: "y"},
+		{Shell: 2, Code: "y          // says nothing", Silent: true},
 	}
 	got := b.Steps()
 	if len(got) != len(want) {

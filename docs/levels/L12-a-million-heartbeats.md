@@ -77,8 +77,10 @@ db.plain.insertMany(beats); db.series.insertMany(beats)
 db.series.stats().timeseries.bucketCount
 
 // How a query is answered: look for the number of buckets it opened
-db.series.find({ server: "s7", at: { $gte: new Date(Date.UTC(2026, 10, 1, 2)), $lt: new Date(Date.UTC(2026, 10, 1, 3)) } }).
-  explain("executionStats").executionStats
+plan = db.series.find({ server: "s7", at: { $gte: new Date(Date.UTC(2026, 10, 1, 2)), $lt: new Date(Date.UTC(2026, 10, 1, 3)) } }).
+  explain("executionStats"); plan.stages.map(s => Object.keys(s)[0])
+// The first stage reads buckets, the next one unpacks them
+read = plan.stages[0].$cursor.executionStats; ({ buckets: read.totalDocsExamined, heartbeats: 120 })
 
 db.plain.drop(); db.series.drop()
 ```

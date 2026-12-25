@@ -6,6 +6,7 @@
 //	"// In shell 1", "// In shell 2"   which of two shells the lines are for
 //	"both shells"                      for one after the other
 //	"read the error"                   these lines are meant to fail
+//	"says nothing"                     these lines print nothing
 //	"repeat until it says true"        the line is run again until it does
 //	prose with "while it ..."          the block before goes on meanwhile
 package tutorial
@@ -37,6 +38,8 @@ type Step struct {
 	Code  string
 	// Fails: the guide says that there is an error to read.
 	Fails bool
+	// Silent: the guide says that there is nothing to see.
+	Silent bool
 	// Repeat: until it says true.
 	Repeat bool
 }
@@ -46,6 +49,7 @@ var (
 	inShell  = regexp.MustCompile(`(?i)^//.*\bshell ([12])\b`)
 	inBoth   = regexp.MustCompile(`(?i)^//.*\bboth shells\b`)
 	anError  = regexp.MustCompile(`(?i)read the error`)
+	silent   = regexp.MustCompile(`(?i)says nothing`)
 	repeated = regexp.MustCompile(`(?i)repeat until it says true`)
 	whileIt  = regexp.MustCompile(`(?i)\bwhile it\b`)
 	opens    = regexp.MustCompile(`^mongosh "([^"]+)"$`)
@@ -104,7 +108,7 @@ func (b Block) Steps() []Step {
 			return
 		}
 		for _, s := range shells {
-			out = append(out, Step{Shell: s, Code: code, Fails: anError.MatchString(code)})
+			out = append(out, Step{Shell: s, Code: code, Fails: anError.MatchString(code), Silent: silent.MatchString(code)})
 		}
 	}
 	for _, line := range strings.Split(b.Body, "\n") {

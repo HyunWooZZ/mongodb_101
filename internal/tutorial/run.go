@@ -257,6 +257,9 @@ func (r *Runner) judge(s Step, out string, done bool) error {
 		return fmt.Errorf("an error that the guide does not announce: %s", s.Code)
 	case !failed && s.Fails:
 		return fmt.Errorf("the guide says \"read the error\", and there is none: %s", s.Code)
+	case !s.Silent && strings.TrimSpace(prompt.ReplaceAllString(out, "")) == "":
+		// Mostly a field that does not exist (any more).
+		return fmt.Errorf("it shows nothing, and the guide does not say so: %s", s.Code)
 	}
 	return nil
 }

@@ -84,8 +84,8 @@ db.system.profile.find({ ns: "studio.noise" }).sort({ ts: -1 }).limit(1).
   map(p => ({ ms: p.millis, plan: p.planSummary, read: p.docsExamined, returned: p.nreturned }))
 db.setProfilingLevel(0, { slowms: 100 })   // slowms is for the whole server, and for its log, too
 
-// In shell 1: an operation that takes long enough to be caught. Read the
-// error at the end: who ended it, maxTimeMS or you?
+// In shell 1: an operation that takes long enough to be caught. In the end,
+// read the error: who stopped it, maxTimeMS or you?
 db.noise.find({ $where: "sleep(1) || true" }).maxTimeMS(20000).toArray().length
 
 // In shell 2, while it runs: find it, and end it with db.killOp(<opid>)
