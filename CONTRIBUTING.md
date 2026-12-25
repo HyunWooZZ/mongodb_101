@@ -51,4 +51,6 @@ scripts/dev-lab.sh down
 
 `scripts/dev-lab.sh up 2` starts a second lab beside it, for `QUEST_DEV_LAB=2`. Two checks may run at the same time only in different labs, and in different copies of the repository.
 
+A lab needs about 1 GB of memory. `docker rmi mongo:9.0.9 mongo:8.0.40` and `docker volume rm mongoquest-versions` give the disk space back. Without a lab on your machine, play single levels in CI: `gh workflow run levels.yml --ref <branch> -f levels=<L..>`.
+
 Members run under the same `scripts/member.sh` as in the lab, so failures work the same way. CI on k3s has the last word.

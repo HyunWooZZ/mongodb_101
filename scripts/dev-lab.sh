@@ -13,6 +13,9 @@
 #   scripts/dev-lab.sh start fleet [n]
 #                                  Act 6's machines, on 30017-30021 or 30117-30121
 #   QUEST_DEV_LAB=1 bin/quest check L6-2
+#
+# Containers are removed with their volumes (-v): the image makes two for
+# every container, and they would stay behind, hundreds of MB each.
 set -euo pipefail
 
 IMAGE=mongo:9.0.9
@@ -30,7 +33,7 @@ first=$((27017 + 100 * (lab - 1)))
 case "${1:-}" in
   up)
     if [ -z "$(docker ps -q --filter "name=^$name\$")" ]; then
-      docker rm -f "$name" >/dev/null 2>&1 || true
+      docker rm -fv "$name" >/dev/null 2>&1 || true
       # Members listen on every address here: Docker forwards the published
       # ports to the container's own address, not to its localhost.
       docker run -d --name "$name" --memory 1200m -e "FIRST_PORT=$first" \
@@ -69,7 +72,7 @@ case "${1:-}" in
         ;;
     esac
     if [ -z "$(docker ps -q --filter "name=^$name\$")" ]; then
-      docker rm -f "$name" "$name-mongot" >/dev/null 2>&1 || true
+      docker rm -fv "$name" "$name-mongot" >/dev/null 2>&1 || true
       docker run -d --name "$name" "${extra[@]}" -p "127.0.0.1:$first-$((first + ports - 1)):$first-$((first + ports - 1))" \
         -v "$ROOT/scripts:/scripts:ro" "$IMAGE" bash "/scripts/$component.sh" "$first" >/dev/null
     fi
@@ -79,14 +82,14 @@ case "${1:-}" in
       sleep 0.3
     done
     if [ "$component" = search ] && [ -z "$(docker ps -q --filter "name=^$name-mongot\$")" ]; then
-      docker rm -f "$name-mongot" >/dev/null 2>&1 || true
+      docker rm -fv "$name-mongot" >/dev/null 2>&1 || true
       # It shares the database's network, so localhost is the same for both.
       docker run -d --name "$name-mongot" --memory 1200m --network "container:$name" -v "$ROOT/scripts:/scripts:ro" \
         --entrypoint sh mongodb/mongodb-community-search:1.80.0 /scripts/mongot.sh "$first" >/dev/null
     fi
     ;;
   down)
-    docker rm -f "$name" "mongoquest-sharded-$lab" "mongoquest-search-$lab-mongot" "mongoquest-search-$lab" "mongoquest-fleet-$lab" >/dev/null 2>&1 || true
+    docker rm -fv "$name" "mongoquest-sharded-$lab" "mongoquest-search-$lab-mongot" "mongoquest-search-$lab" "mongoquest-fleet-$lab" >/dev/null 2>&1 || true
     ;;
   *)
     echo "usage: scripts/dev-lab.sh up | down [n], or start <component> [n]" >&2
