@@ -19,8 +19,8 @@ import (
 // (traffic, SLOs, where the TODOs are) is, so it cannot drift from what
 // `quest check` plays and grades.
 
-// guideSite is where learners read the guides, outside the Codespace.
-const guideSite = "https://github.com/HyunWooZZ/mongodb_101/blob/main/"
+// guideSite is where the docs workflow publishes docs/ (mkdocs.yml, site_url).
+const guideSite = "https://hyunwoozz.github.io/mongodb_101/"
 
 // Icons mark quest types in `quest status` and `quest show`.
 var Icons = map[string]string{"tutorial": "🟢", "mission": "🔵", "boss": "💀", "quiz": "🧠", "exploration": "🗺️"}
@@ -532,16 +532,17 @@ func thousands(n int64) string {
 }
 
 var notSlug = regexp.MustCompile(`[^\w\s-]`)
+var slugSpace = regexp.MustCompile(`[-\s]+`)
 
-// guideURL is a guide on GitHub, at a heading if one is given (with the
-// anchor GitHub makes from it: every space becomes a dash).
+// guideURL is the published page of a guide, at a heading if one is given
+// (with the anchor MkDocs makes from it).
 func guideURL(guide, heading string) string {
-	u := guideSite + guide
+	u := guideSite + strings.TrimSuffix(strings.TrimPrefix(guide, "docs/"), ".md") + "/"
 	if heading == "" {
 		return u
 	}
 	slug := strings.ToLower(strings.TrimSpace(notSlug.ReplaceAllString(heading, "")))
-	return u + "#" + strings.ReplaceAll(slug, " ", "-")
+	return u + "#" + slugSpace.ReplaceAllString(slug, "-")
 }
 
 var anyHeading = regexp.MustCompile(`(?m)^#{2,3} (.+)$`)

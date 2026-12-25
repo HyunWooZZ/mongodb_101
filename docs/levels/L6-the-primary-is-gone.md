@@ -1,7 +1,7 @@
 # L6 · The Primary Is Gone
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapters 10 to 13 on replica sets, and chapter 20 "Durability"
-> 🎯 Quests: L6-1 🟢 · L6-2 🔵 · L6-3 💀 · L6-4 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapters 10 to 13 on replica sets, and chapter 20 "Durability"<br>
+> 🎯 Quests: L6-1 🟢 · L6-2 🔵 · L6-3 💀 · L6-4 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story
@@ -13,18 +13,18 @@ The shop writes every payment to MongoDB, and the game server hands out the item
 ### 1. One primary, and the oplog
 
 ```
-            writes
-              │
-              ▼
-        ┌──────────┐   oplog: insert pay-1, insert pay-2, insert pay-3
-        │ PRIMARY  │
-        └──────────┘
-          ▲      ▲      secondaries ask for new entries and apply them in order
-          │      │
- ┌───────────┐ ┌───────────┐
- │ SECONDARY │ │ SECONDARY │
- │ has 1, 2, 3 │ │ has 1, 2  │
- └───────────┘ └───────────┘
+              writes
+                │
+                ▼
+          ┌──────────┐   oplog: insert pay-1, insert pay-2, insert pay-3
+          │ PRIMARY  │
+          └──────────┘
+            ▲      ▲    secondaries ask for new entries and apply them in order
+            │      │
+ ┌─────────────┐ ┌─────────────┐
+ │ SECONDARY   │ │ SECONDARY   │
+ │ has 1, 2, 3 │ │ has 1, 2    │
+ └─────────────┘ └─────────────┘
 ```
 
 - Only the primary takes writes. It records each one in its **oplog**, a collection of operations.

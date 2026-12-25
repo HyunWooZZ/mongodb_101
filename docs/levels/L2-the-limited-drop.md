@@ -1,7 +1,7 @@
 # L2 · The Limited Drop
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 3 "Creating, Updating, and Deleting Documents"
-> 🎯 Quests: L2-1 🟢 · L2-2 🔵 · L2-3 💀 · L2-4 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 3 "Creating, Updating, and Deleting Documents"<br>
+> 🎯 Quests: L2-1 🟢 · L2-2 🔵 · L2-3 💀 · L2-4 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

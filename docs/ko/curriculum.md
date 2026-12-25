@@ -1,6 +1,6 @@
 # 레벨 맵
 
-> 레벨을 만들고 채점하는 방식은 [설계](design.md)에 있다. 장 번호는 『MongoDB: The Definitive Guide』 3판 기준이다. English: [Level map](../curriculum.md)
+> 레벨을 만들고 채점하는 방식은 [설계](design.md)에 있다. 장 번호는 『MongoDB: The Definitive Guide』 3판 기준이다. English: [Level map](../curriculum.md)<br>
 > **떨어져야 하는 답**은 CI가 레벨마다 돌려 보는 오답이다. 오답을 정하지 못한 레벨은 만들지 않는다.
 
 상태: ✅ 플레이 가능, CI 검증 완료

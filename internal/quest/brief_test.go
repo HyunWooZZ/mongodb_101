@@ -141,7 +141,7 @@ func TestBrief(t *testing.T) {
 	for _, want := range []string{
 		"No payment is stored twice (duplicate_payments <= 0 events)\n",
 		"Every payment is confirmed in the end (unpaid_payments <= 15 s)\n",
-		"1. Read\n      2. What readers see\n         https://github.com/HyunWooZZ/mongodb_101/blob/main/docs/levels/L9-x.md#2-what-readers-see\n",
+		"1. Read\n      2. What readers see\n         https://hyunwoozz.github.io/mongodb_101/levels/L9-x/#2-what-readers-see\n",
 		"2. Predict: ⬜ L9-1 Prediction  levels/L9-x/NOTES.md:3\n",
 		"a. Keep up (unpaid_payments)\n         levels/L9-x/App.java:2\n",
 		"b. Count once (duplicate_payments)\n         levels/L9-x/App.java:3, 4\n",

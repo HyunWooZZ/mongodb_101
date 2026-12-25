@@ -1,7 +1,7 @@
 # L11 · Follow the Changes
 
-> 📖 The book mentions change streams only in passing. Read [Change streams](https://www.mongodb.com/docs/manual/changeStreams/) instead.
-> 🎯 Quests: L11-1 🟢 · L11-2 🔵 · L11-3 💀 · L11-4 🧠
+> 📖 The book mentions change streams only in passing. Read [Change streams](https://www.mongodb.com/docs/manual/changeStreams/) instead.<br>
+> 🎯 Quests: L11-1 🟢 · L11-2 🔵 · L11-3 💀 · L11-4 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

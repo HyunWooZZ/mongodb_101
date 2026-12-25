@@ -1,7 +1,7 @@
 # L9 · Splitting the Matches
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapters 14 to 16 on sharding and shard keys
-> 🎯 Quests: L9-1 🟢 · L9-2 🔵 · L9-3 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapters 14 to 16 on sharding and shard keys<br>
+> 🎯 Quests: L9-1 🟢 · L9-2 🔵 · L9-3 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

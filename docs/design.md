@@ -1,6 +1,6 @@
 # Design
 
-> A learning game: you own the operational database of a game studio, and keep its data correct while real failures are injected.
+> A learning game: you own the operational database of a game studio, and keep its data correct while real failures are injected.<br>
 > As of 2026-12. MongoDB 9.0, checked against the official manual and against a running cluster.
 
 ## 1. Principles
@@ -84,6 +84,7 @@ CI is where levels are verified. A fast job (Go, Java, scripts) runs first. Then
 | Engine | Go, forked from Kafka Quest | A shared module for all quest repositories: `level` and `run` differ almost completely, so there is little to share |
 | Learner languages | Java and `mongosh` | Java only: index and aggregation levels would be about builders. Node.js only: a second runtime beside the studio's Java |
 | Run definitions | Each run kind has its own fields, decoded strictly | One struct for every kind, as in Kafka Quest, where most fields mean nothing for most quests |
+| Guides | Markdown in `docs/`, published with MkDocs Material | Markdown in the repository only: no search, and no menu of levels |
 | Story | Partition Studio's operational database | A new world: the link to Kafka Quest's change data capture level would be lost |
 
 ## Sources

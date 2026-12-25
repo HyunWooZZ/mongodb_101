@@ -1,7 +1,7 @@
 # L13 · Find My Friend
 
-> 📖 Search is newer than the book. Read the overview of [MongoDB Search](https://www.mongodb.com/docs/search/) instead.
-> 🎯 Quests: L13-1 🟢 · L13-2 🔵 · L13-3 🧠
+> 📖 Search is newer than the book. Read the overview of [MongoDB Search](https://www.mongodb.com/docs/search/) instead.<br>
+> 🎯 Quests: L13-1 🟢 · L13-2 🔵 · L13-3 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

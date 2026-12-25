@@ -1,7 +1,7 @@
 # L10 · The Hot Shard
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 17 "Sharding Administration"
-> 🎯 Quests: L10-1 🟢 · L10-2 🔵 · L10-3 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 17 "Sharding Administration"<br>
+> 🎯 Quests: L10-1 🟢 · L10-2 🔵 · L10-3 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

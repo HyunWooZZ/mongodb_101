@@ -1,7 +1,7 @@
 # L5 · Season Rankings
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 7 "Introduction to the Aggregation Framework"
-> 🎯 Quests: L5-1 🟢 · L5-2 🔵 · L5-3 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 7 "Introduction to the Aggregation Framework"<br>
+> 🎯 Quests: L5-1 🟢 · L5-2 🔵 · L5-3 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

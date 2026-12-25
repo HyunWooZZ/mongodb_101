@@ -1,7 +1,7 @@
 # L17 · The Raid
 
-> 📖 No new chapter. Your own code and notes are the book tonight.
-> 🎯 Quests: L17-1 💀 · L17-2 💀 · L17-3 💀 · L17-4 💀 · L17-5 🗺️
+> 📖 No new chapter. Your own code and notes are the book tonight.<br>
+> 🎯 Quests: L17-1 💀 · L17-2 💀 · L17-3 💀 · L17-4 💀 · L17-5 🗺️<br>
 > ▶️ `quest show` is the page to work from.
 
 ## The story

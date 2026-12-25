@@ -1,7 +1,7 @@
 # L15 · Keys to the Studio
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 19 "An Introduction to MongoDB Security"
-> 🎯 Quests: L15-1 🟢 · L15-2 🔵 · L15-3 🗺️ · L15-4 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 19 "An Introduction to MongoDB Security"<br>
+> 🎯 Quests: L15-1 🟢 · L15-2 🔵 · L15-3 🗺️ · L15-4 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story
