@@ -19,10 +19,12 @@ public class FriendService {
         // Needed: 2,000 reads of 50 ms are 100 seconds of work. To finish them
         // in 5 seconds, 20 connections have to be busy all the time: 5 for each
         // of the 4 instances, and twice that to be safe.
-        // Allowed: 150 minus 25 for replication, monitoring, and people, so at
-        // most 31 for each instance. Whoever finds the pool empty waits.
+        // Allowed: 125 of the server's 150, of which 25 are not ours. That
+        // leaves 25 for each instance, and 2 of those only watch the server.
+        // So at most 23. Whoever finds the pool empty waits.
         MongoClientSettings settings = MongoClientSettings.builder()
                 .applyConnectionString(new ConnectionString(flags.string("uri", "mongodb://localhost:30017")))
+                .applicationName("friends") // to be found in $currentOp and in the log
                 .applyToConnectionPoolSettings(pool -> pool.maxSize(10).maxWaitTime(10, TimeUnit.SECONDS))
                 .build();
 
