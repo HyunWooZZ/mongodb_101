@@ -1,6 +1,7 @@
 # Proves that levels are fair: on the real lab (k3s and MongoDB), the starter
 # code and every wrong variant must fail, and the reference solution must
-# pass. Reference solutions live on the `solutions` branch.
+# pass. Reference solutions live on the `solutions` branch. Then it runs the
+# commands of the level's guide, as they are written there.
 #
 # Only levels that a change can affect are played (scripts/ci-levels.sh), one
 # job per act. To play some by hand:
@@ -112,6 +113,7 @@ jobs:
           make tools up >lab.log 2>&1 &
           lab=$!
           make build
+          go build -o bin/tutorials ./cmd/tutorials
           wait "$lab" || { cat lab.log; exit 1; }
           tail -3 lab.log
           bin/quest doctor
@@ -123,7 +125,10 @@ jobs:
           for level in $LEVELS; do
             start=$SECONDS
             scripts/verify-level.sh "$level" || failed+=("$level")
-            echo "- $level: $((SECONDS - start)) s" >> "$GITHUB_STEP_SUMMARY"
+            played=$((SECONDS - start))
+            # Right after the level: some look at the data it leaves behind.
+            bin/tutorials "$level" || failed+=("the commands in the guide of $level")
+            echo "- $level: $played s, its guide's commands: $((SECONDS - start - played)) s" >> "$GITHUB_STEP_SUMMARY"
           done
           if [ ${#failed[@]} -gt 0 ]; then
             echo "::error::not fair: ${failed[*]}"

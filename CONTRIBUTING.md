@@ -29,6 +29,15 @@ pip install mkdocs-material==9.8.3
 mkdocs serve
 ```
 
+CI runs the commands of every tutorial as they are written (`cmd/tutorials`), right after the level itself. An error that the guide does not announce fails the check. A few words have a meaning there:
+
+| In the guide | What CI does |
+|---|---|
+| `// In shell 1`, `// In shell 2`, `both shells` | types the lines into that shell |
+| `read the error` | expects these lines, up to the next empty one, to fail |
+| `repeat until it says true` | runs the line again until it does |
+| prose with "while it ..." between two blocks | lets the first one go on in another terminal |
+
 MkDocs needs a blank line before a list and four spaces for a nested one; GitHub does not, so look at the page on the site.
 
 ## Pull requests

@@ -8,6 +8,7 @@ PICK="$ROOT/scripts/ci-levels.sh"
 ALL="$("$PICK" --list all)"
 L6="$("$PICK" --list L6-the-primary-is-gone,L17-the-raid)"
 L9="$("$PICK" --list L9-splitting-the-matches)"
+L18="$("$PICK" --list L18-nobody-notices)"
 ACT2="$(jq -c '[.[] | select(.act == 2 or .act == 7)]' <<<"$ALL")"
 ACT3="$(jq -c '[.[] | select(.act == 3)]' <<<"$ALL")"
 failures=0
@@ -26,7 +27,9 @@ expect() {
 expect "a level the raid plays" "$L6" levels/L6-the-primary-is-gone/payments/src/main/java/payments/PaymentService.java
 expect "a level and docs"    "$L9" levels/L9-splitting-the-matches/level.yaml docs/design.md README.md
 expect "a deleted level"     '[]' levels/L99-gone/level.yaml
-expect "docs and spoilers"   '[]' docs/levels/L6-the-primary-is-gone.md spoilers/L6-the-primary-is-gone.yaml mkdocs.yml
+expect "docs and spoilers"   '[]' docs/design.md docs/ko/design.md spoilers/L6-the-primary-is-gone.yaml mkdocs.yml
+expect "a guide"             "$L18" docs/levels/L18-nobody-notices.md
+expect "a deleted guide"     '[]' docs/levels/L99-gone.md
 expect "unit tests"          '[]' internal/quest/level_test.go java/studio/src/test/java/studio/FlagsTest.java
 expect "an act's code"       "$ACT3" internal/quest/act3_shardkey.go
 expect "code the raid uses"  "$ACT2" internal/quest/act2_payments.go

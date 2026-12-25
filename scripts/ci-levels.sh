@@ -9,6 +9,7 @@
 #
 # Rules for a changed file:
 #   levels/<L>/...                               level L
+#   docs/levels/<L>.md                           level L: CI runs its commands
 #   docs, *.md, spoilers/, editor and docs-site  nothing: they change no grading
 #   settings, contribution checks, unit tests    (the test job loads them all)
 #   an actN/ directory or a file named actN_*    the levels of act N
@@ -58,6 +59,10 @@ classify() {
         l="${f#levels/}"
         picked+=("${l%%/*}")
         case "$l" in L2-* | L6-* | L8-* | L11-*) picked+=(L17-the-raid) ;; esac
+        ;;
+      docs/levels/L*.md)
+        l="${f#docs/levels/}"
+        picked+=("${l%.md}")
         ;;
       docs/* | spoilers/* | *.md | mkdocs.yml | LICENSE | .gitignore | .gitattributes) ;;
       .vscode/* | .devcontainer/* | .github/workflows/docs.yml | .github/workflows/conventions.yml | .github/workflows/solutions-pr.yml) ;;
