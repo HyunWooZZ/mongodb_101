@@ -41,6 +41,13 @@ func TestGuides(t *testing.T) {
 				if uri == "" {
 					t.Errorf("%s, %s: javascript before any mongosh", level, s.Title)
 				}
+				// mongosh runs the line before at once, and takes such a line
+				// for one of its own commands, like .help.
+				for line := range strings.Lines(b.Body) {
+					if strings.HasPrefix(strings.TrimSpace(line), ".") {
+						t.Errorf("%s: a line begins with a dot, put it at the end of the one before: %s", level, line)
+					}
+				}
 				for _, step := range b.Steps() {
 					twoShells[level] = twoShells[level] || step.Shell == 2
 				}

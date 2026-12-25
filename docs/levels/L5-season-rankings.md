@@ -73,8 +73,8 @@ db.matches.aggregate([one, { $unwind: "$results" },
   { $sort: { points: -1 } }, { $limit: 5 }])
 
 // How many matches does a pipeline read?
-db.matches.explain("executionStats").aggregate([{ $match: { season: "s10" } }, { $unwind: "$results" }])
-  .stages?.[0].$cursor.executionStats.totalDocsExamined
+db.matches.explain("executionStats").aggregate([{ $match: { season: "s10" } }, { $unwind: "$results" }]).
+  stages?.[0].$cursor.executionStats.totalDocsExamined
 ```
 
 Write what you saw under **L5-1 Observation**, then run `quest check L5-1`.

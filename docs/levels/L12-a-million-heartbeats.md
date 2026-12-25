@@ -77,8 +77,8 @@ db.plain.insertMany(beats); db.series.insertMany(beats)
 db.series.stats().timeseries.bucketCount
 
 // How a query is answered: look for the number of buckets it opened
-db.series.find({ server: "s7", at: { $gte: new Date(Date.UTC(2026, 10, 1, 2)), $lt: new Date(Date.UTC(2026, 10, 1, 3)) } })
-  .explain("executionStats").executionStats
+db.series.find({ server: "s7", at: { $gte: new Date(Date.UTC(2026, 10, 1, 2)), $lt: new Date(Date.UTC(2026, 10, 1, 3)) } }).
+  explain("executionStats").executionStats
 
 db.plain.drop(); db.series.drop()
 ```

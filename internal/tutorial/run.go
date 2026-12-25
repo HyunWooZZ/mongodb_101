@@ -179,7 +179,27 @@ func (r *Runner) javascript(ctx context.Context, b Block) error {
 		end  func(time.Duration) (string, bool)
 	}
 	var late []open
+	// settle waits for the step that still runs in a shell (0: in any).
+	settle := func(shell int) error {
+		var rest []open
+		for _, o := range late {
+			if shell != 0 && o.step.Shell != shell {
+				rest = append(rest, o)
+				continue
+			}
+			out, done := o.end(limit)
+			fmt.Fprintf(r.Out, "   %d> ... and in the end\n", o.step.Shell)
+			if err := r.judge(o.step, out, done); err != nil {
+				return err
+			}
+		}
+		late = rest
+		return nil
+	}
 	for i, s := range steps {
+		if err := settle(s.Shell); err != nil {
+			return err
+		}
 		sh, err := r.shell(s.Shell)
 		if err != nil {
 			return err
@@ -206,12 +226,8 @@ func (r *Runner) javascript(ctx context.Context, b Block) error {
 			return err
 		}
 	}
-	for _, o := range late {
-		out, done := o.end(limit)
-		fmt.Fprintf(r.Out, "   %d> ... and in the end\n", o.step.Shell)
-		if err := r.judge(o.step, out, done); err != nil {
-			return err
-		}
+	if err := settle(0); err != nil {
+		return err
 	}
 	return ctx.Err()
 }
