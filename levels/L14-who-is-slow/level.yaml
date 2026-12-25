@@ -65,3 +65,13 @@ quests:
     points: 10
     goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
     answer: ["L14-4 Quiz 1", "L14-4 Quiz 2", "L14-4 Quiz 3"]
+
+  - id: L14-5
+    type: exploration
+    title: Will it last until summer?
+    points: 10
+    goal: |
+      Nothing is wrong today. Find out what the server will run out of first, memory, disk, or
+      connections, and when. Commands are in the guide.
+    read: ["5. What runs out first"]
+    answer: ["L14-5 Exploration"]

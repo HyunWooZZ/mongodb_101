@@ -1,0 +1,15 @@
+L20-2:
+  hints:
+    - "Read the error of the first command. Who may change the configuration, and why is there nobody?"
+    - "rs.reconfig takes an option for exactly this situation, and it can be used on a secondary: https://www.mongodb.com/docs/manual/tutorial/reconfigure-replica-set-with-unavailable-members/"
+    - "Which members should the forced configuration contain? Everybody in it with a vote counts for the majority from the first moment, whether it has data or not. What is the smallest set that can work?"
+    - "Once machine 2 is primary, you need no force any more. rs.add waits for the new member's data before it gives it a vote. Start the machines first, and wait until they answer."
+  review: |
+    Force once, with the one member that is alive: a majority of one is one, and the shop is open
+    after a second. Then the new machines, with rs.add and without force: they copy the data first
+    and vote afterwards. Whoever forces all three into the configuration at once has a majority of
+    two, and only one member with data. The shop then waits until the hardware has booted and
+    copied everything. In the lab that is 20 seconds, with real data a day.
+    The script refuses to force anything while another member answers. That also makes it safe to
+    start it twice. What it cannot do is decide. If the other data center is alive and only cut off, it has
+    a majority and a primary, and you have just made a second one.

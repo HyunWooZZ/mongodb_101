@@ -29,3 +29,7 @@
 ## L14-4 Quiz 3
 
 > A secondary is ten minutes behind. Name two things that go wrong, although all queries still work.
+
+## L14-5 Exploration
+
+> For memory, disk, and connections: the number today, the limit, and how fast it grows. What runs out first, and how many weeks before that do you want to know it?

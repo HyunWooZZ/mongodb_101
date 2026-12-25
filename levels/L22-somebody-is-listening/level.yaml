@@ -1,0 +1,84 @@
+id: L22
+act: 6
+title: Somebody Is Listening
+book: "Ch. 19, 24 MongoDB Security, Deploying MongoDB"
+guide: docs/levels/L22-somebody-is-listening.md
+notes: NOTES.md
+needs: [fleet]
+
+sla: |
+  Our promise to the players, and to the auditors:
+  - Nobody can read along between the shop and its database.
+  - We make things safer without closing the shop.
+
+quests:
+  - id: L22-1
+    type: tutorial
+    title: Read along
+    points: 10
+    goal: |
+      Catch a password-like secret on its way through the network, and look at a certificate.
+      Commands are in the guide.
+    read: ["1. What a listener sees", "2. Certificates"]
+    predict: ["L22-1 Prediction"]
+    answer: ["L22-1 Observation"]
+
+  - id: L22-2
+    type: mission
+    title: Change the locks, keep the door open
+    points: 50
+    goal: |
+      Everything between the shop and the database travels in plain text. Move the three machines
+      and the shop's programs to TLS while the shop sells. In the end no machine may answer without
+      it, and it has to stay that way after a power cut.
+    read: ["2. Certificates", "3. Four modes"]
+    predict: ["L22-2 Prediction"]
+    answer: ["L22-2 Retrospective"]
+    run:
+      kind: tls
+      script: levels/L22-somebody-is-listening/tls.sh
+      rate: 100
+      timeout: 4m
+    slos:
+      - sli: plaintext_accepted
+        op: "<="
+        target: 0
+        unit: machines
+        why: One program that nobody remembered goes on in plain text for years, if it can.
+      - sli: blind_members
+        op: "<="
+        target: 0
+        unit: machines
+        why: Encryption without a look at the certificate is a private talk with whoever answers.
+      - sli: stale_members
+        op: "<="
+        target: 0
+        unit: members
+        why: A setting that is not in the file is gone after the next restart, or keeps the server from starting.
+      - sli: longest_pause
+        op: "<="
+        target: 3
+        unit: s
+        why: Safety work that closes the shop is put off until something has happened.
+      - sli: lost_payments
+        op: "<="
+        target: 0
+        unit: payments
+        why: As always.
+
+  - id: L22-3
+    type: exploration
+    title: The stolen disk
+    points: 10
+    goal: |
+      TLS protects data on its way. Decide what protects it on the disk, in the backup, and from
+      your own administrators, with what the Community edition can do and what it cannot.
+    read: ["4. On the disk"]
+    answer: ["L22-3 Exploration"]
+
+  - id: L22-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L22-4 Quiz 1", "L22-4 Quiz 2", "L22-4 Quiz 3"]

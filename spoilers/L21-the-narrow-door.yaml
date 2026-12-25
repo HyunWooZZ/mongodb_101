@@ -1,0 +1,24 @@
+L21-2:
+  hints:
+    - "The output says how many connections were opened for 2,000 requests. Which line of the program opens them?"
+    - "A MongoClient is a pool, and safe to use from many threads: https://www.mongodb.com/docs/drivers/java/sync/current/connection/specify-connection-options/connection-pools/"
+    - "Now count from below: 2,000 reads of 50 ms are how many seconds of work? You have 12 seconds and 4 instances. And from above: at most 125 connections, about 25 of them are not yours, and every client keeps two more just to watch the server."
+    - "applyToConnectionPoolSettings(pool -> pool.maxSize(...)). Whoever finds the pool empty waits, and that is all right."
+  review: |
+    2,000 reads of 50 ms are 100 seconds of work, so 12 seconds need at least 9 connections that
+    are busy all the time, 3 per instance. The server should not have more than 125, and 25
+    are not yours: 25 per instance, of which 2 only watch. So 3 to 23 work, and 10 leaves room on
+    both sides. With the default of 100 the same work is done
+    a little sooner, and the server refuses whoever comes last, which may be the other members of
+    the replica set. Do the sum again when the number of instances changes: with 40 instances a
+    pool of 10 is a crowd of 400.
+L21-3:
+  hints:
+    - "Go through the list point by point, and say for each one which line of the file is responsible. quest check prints what it has seen."
+    - "All options with their defaults are here: https://www.mongodb.com/docs/manual/reference/configuration-options/"
+    - "bindIp takes a list, and excludes bindIpAll. A replica set with authorization needs a keyFile. The cache is under storage.wiredTiger.engineConfig."
+  review: |
+    Five lines: a cache of 0.5 GB, which is what mongod would choose on a machine of 2 GB by itself, the two addresses by name, a limit for the
+    connections, authorization, and the key file. A key file alone would switch on access control,
+    but saying it is clearer for whoever reads the file next. The log was fine. logRotate: reopen
+    is still the better setting with logrotate, because then only one of the two renames files.

@@ -1,0 +1,15 @@
+L19-2:
+  hints:
+    - "Ask machine 2 what it needs and the others what they have: rs.printReplicationInfo() on each of them. The log of machine 2 says it in words, too: grep stale /machines/2/mongod.log."
+    - "Nobody can give it the missing entries. A member without any data does not need them: https://www.mongodb.com/docs/manual/tutorial/resync-replica-set-member/"
+    - "For the second part, take the megabytes per hour from the quest and the hours from the SLA. Which members may one day have to help? replSetResizeOplog works on the member you ask, and is not replicated."
+    - "The size has to be a double in mongosh: Double(3600). A member that starts from nothing makes its oplog with the size in its mongod.conf, so correct that before you start it."
+  review: |
+    72 hours at 50 MB are 3,600 MB, and a little more because the studio grows. The two healthy
+    members get it at once with replSetResizeOplog. Machine 2 is wiped and starts from nothing. It
+    takes the size from its file, so the file has to be right, on every machine: the next one that
+    is wiped would otherwise come back with 8 MB. Before it wipes anything, the
+    script makes sure of two things: the other two are healthy, and neither of them has what machine
+    2 needs next. RECOVERING alone would not prove that. On a tired Monday these checks are worth
+    more than the rest. A minimum time
+    (oplogMinRetentionHours) is as good an answer, if somebody watches the disk.

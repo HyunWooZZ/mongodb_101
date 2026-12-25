@@ -10,7 +10,7 @@ You join **Partition Studio** as the owner of its operational database: players,
 
 A sibling of [Kafka Quest](https://github.com/HyunWooZZ/kafka_101) and [Spark Quest](https://github.com/HyunWooZZ/spark_101).
 
-All 17 levels are playable. For each one, CI has shown on a real cluster that the starter and the wrong answers fail and that the reference solution passes. The [level map](docs/curriculum.md) lists what each level teaches and which wrong answers it rejects.
+All 22 levels are playable. For each one, CI has shown on a real cluster that the starter and the wrong answers fail and that the reference solution passes. The [level map](docs/curriculum.md) lists what each level teaches and which wrong answers it rejects.
 
 ## Start
 
@@ -39,6 +39,7 @@ quest show       # what to do now
 | `quest pledge` | Declare a no-AI run (shown as a badge) |
 | `quest save` | Commit your record (`record/`) to push to your own fork |
 | `make up` / `make down` / `make status` | Start, delete, inspect the lab |
+| `make fleet`, `machine …` | Start and use Act 6's simulated machines, for a tutorial |
 
 Grading happens on your machine, and nothing is sent anywhere.
 

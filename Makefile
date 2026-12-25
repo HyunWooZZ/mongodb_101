@@ -1,11 +1,14 @@
 K3D_VERSION := v5.9.0
 
-.PHONY: tools up down status build hooks
+.PHONY: tools up down status fleet build hooks
 
-## tools: install k3d if missing, and a mongosh that runs inside the lab
+## tools: install k3d if missing, and mongosh and machine, which run inside the lab
 tools:
-	@command -v k3d >/dev/null || curl -sSfL https://raw.githubusercontent.com/k3d-io/k3d/$(K3D_VERSION)/install.sh | TAG=$(K3D_VERSION) bash
-	@mkdir -p bin && cp scripts/mongosh.sh bin/mongosh && chmod +x bin/mongosh
+	@for i in 1 2 3 4; do \
+		command -v k3d >/dev/null && break; [ $$i = 1 ] || sleep 5; \
+		curl --retry 3 --retry-all-errors -sSfL https://raw.githubusercontent.com/k3d-io/k3d/$(K3D_VERSION)/install.sh | TAG=$(K3D_VERSION) bash; \
+	done; command -v k3d >/dev/null || { echo "k3d could not be installed: is GitHub reachable? Try again" >&2; exit 1; }
+	@mkdir -p bin && cp scripts/mongosh.sh bin/mongosh && cp scripts/machine-remote.sh bin/machine && chmod +x bin/mongosh bin/machine
 
 ## up: create the k3s cluster and start the replica set
 up: tools
@@ -18,6 +21,10 @@ down:
 ## status: show the pods and the members' states
 status:
 	scripts/cluster.sh status
+
+## fleet: start Act 6's five machines, for a tutorial (quest check starts what it needs)
+fleet: tools
+	scripts/cluster.sh start fleet
 
 ## build: build quest into bin/, and the Java programs
 build:

@@ -369,6 +369,20 @@ var plainSLOs = map[string]string{
 	"wrong_rows":             "Every row is right, after both runs",
 	"matches_read_per_match": "The script reads at most {n} matches for each one that counts",
 	"secondary_indexes":      "The collection has at most {n} indexes besides _id",
+	"longest_pause":          "The shop never stops for more than {n} seconds",
+	"old_machines":           "Every machine runs the new version",
+	"elections":              "The primary changes at most {n} time",
+	"no_way_back":            "The data can still be read by the old version",
+	"stale_members":          "Every member has caught up",
+	"covered_hours":          "Any machine may be off for {n} hours and catch up",
+	"seconds_down":           "The shop sells again within {n} seconds",
+	"healthy_voters":         "At least {n} members have caught up and may vote",
+	"dead_members":           "No lost machine is left in the configuration",
+	"peak_connections":       "The server never has more than {n} connections",
+	"new_connections":        "At most {n} connections are opened",
+	"open_points":            "The server meets every point of the list",
+	"plaintext_accepted":     "No machine talks to a client without TLS",
+	"blind_members":          "Every machine checks the certificates of the others",
 }
 
 // Plain says in plain words what the SLO asks for.

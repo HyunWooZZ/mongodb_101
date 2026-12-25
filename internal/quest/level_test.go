@@ -63,7 +63,8 @@ func TestLevelFiles(t *testing.T) {
 				if (q.Type == "mission" || q.Type == "boss") && (len(q.Hints) == 0 || q.Run == nil || len(q.SLOs) == 0) {
 					t.Errorf("%s: missions and boss fights need hints, a run, and slos", q.ID)
 				}
-				if q.Type == "boss" && len(q.Chaos) == 0 {
+				// Act 6's runs break something themselves, before the script starts.
+				if q.Type == "boss" && len(q.Chaos) == 0 && !slices.Contains(l.Needs, "fleet") {
 					t.Errorf("%s: a boss fight needs chaos", q.ID)
 				}
 				for i, c := range q.Chaos {

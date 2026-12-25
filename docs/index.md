@@ -45,6 +45,11 @@ quest show       # what to do now
 | [L14 Who Is Slow?](levels/L14-who-is-slow.md) | Ch. 18, 22 |
 | [L15 Keys to the Studio](levels/L15-keys-to-the-studio.md) | Ch. 19 |
 | [L16 The Dropped Collection](levels/L16-the-dropped-collection.md) | Ch. 23 |
+| [L18 Nobody Notices](levels/L18-nobody-notices.md) | Ch. 13, 24 |
+| [L19 Too Late to Catch Up](levels/L19-too-late-to-catch-up.md) | Ch. 11, 13 |
+| [L20 Two of Three Are Gone](levels/L20-two-of-three-are-gone.md) | Ch. 10, 11, 13 |
+| [L21 The Narrow Door](levels/L21-the-narrow-door.md) | Ch. 21, 24 |
+| [L22 Somebody Is Listening](levels/L22-somebody-is-listening.md) | Ch. 19, 24 |
 | [L17 The Raid](levels/L17-the-raid.md) | All of it |
 
 What each level teaches and which wrong answers it rejects: [Level map](curriculum.md). How it is built: [Design](design.md). 한국어: [레벨 맵](ko/curriculum.md) · [설계](ko/design.md)
