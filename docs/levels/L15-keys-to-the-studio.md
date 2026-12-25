@@ -34,7 +34,7 @@ Start from the job, not from the role list: which collections does this team tou
 |---|---|
 | `read`, `readWrite` | one whole database |
 | `readWriteAnyDatabase` | everything but the system's own data |
-| `clusterMonitor` | the state of the servers, no documents |
+| `clusterMonitor` | the state of the servers. No collections, but running queries and the profiler, with the values in them |
 | `root` | everything |
 
 If a team needs one collection out of ten, no built-in role fits, and you create one.

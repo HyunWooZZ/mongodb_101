@@ -82,7 +82,7 @@ scans() - before
 
 db.system.profile.find({ ns: "studio.noise" }).sort({ ts: -1 }).limit(1)
   .map(p => ({ ms: p.millis, plan: p.planSummary, read: p.docsExamined, returned: p.nreturned }))
-db.setProfilingLevel(0)
+db.setProfilingLevel(0, { slowms: 100 })   // slowms is for the whole server, and for its log, too
 
 // An operation that takes long enough to be caught. Run it in one shell ...
 db.noise.find({ $where: "sleep(1) || true" }).maxTimeMS(20000).toArray().length

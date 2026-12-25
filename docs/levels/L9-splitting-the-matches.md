@@ -23,6 +23,8 @@ The game has more matches than one primary can write. Operations has set up a cl
 
 Every document has a value for the **shard key**: one or more of its fields. The collection is cut into ranges of that value, and every range lives on one shard. The **mongos** looks at the shard key in a write or a query and passes it on. The **balancer** moves ranges between shards until each has about the same amount of data.
 
+**`_id` is no longer unique by itself.** Each shard looks only at its own documents. If the shard key is another field, two shards can hold the same `_id`, and no error tells you. The same is true for every unique index that does not begin with the shard key. Whoever relies on "a payment can exist only once" (L6, L8) has to shard by that ID, or keep the IDs in a collection of their own that is.
+
 So the key decides two things for good: **where a new document goes**, and **what a query must know to find it**.
 
 ### 2. Three ways to choose badly
@@ -56,6 +58,8 @@ A scattered query is not wrong. But every shard works on every one of them, so a
 | A collection that starts small | on one shard until the balancer has moved ranges | on all shards at once |
 
 A key with two fields can combine the strengths: the first one spreads and is known to every query, the second one keeps things in order or divides values that are too common.
+
+The shard key only says **where**. Inside the shard the query needs an index like anywhere else (L3): one for "the newest matches of this player" has the player first and the time second.
 
 ## Quests
 

@@ -16,7 +16,7 @@ L15-2:
   review: |
     A privilege is a resource together with actions. Written down like that, a team's job is a short list, and everything else is refused without having to be named.
     The view shows name and level because it lists them. A view that hides e-mail and passwordHash would show the next secret field that somebody adds.
-    clusterMonitor sees how the server is doing, and no documents. It is made for exactly this job.
+    clusterMonitor sees how the servers are doing and cannot read a collection. It is made for this job. It does see running queries and the profiler, though, and so a value now and then.
 
 L15-3:
   review: |

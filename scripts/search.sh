@@ -9,11 +9,12 @@ set -eu
 
 port=$1
 grpc=$((port + 11))
+bind=${BIND_IP:-localhost} # dev-lab.sh needs every address in its container
 mkdir -p /data/db/search
 # Lab only: a real key file is random and secret.
 printf 'questquestquestquest' >/data/db/keyfile
 chmod 400 /data/db/keyfile
-mongod --port "$port" --replSet search --dbpath /data/db/search --keyFile /data/db/keyfile --bind_ip_all \
+mongod --port "$port" --replSet search --dbpath /data/db/search --keyFile /data/db/keyfile --bind_ip "$bind" \
   --wiredTigerCacheSizeGB 0.25 \
   --setParameter "mongotHost=localhost:$grpc" --setParameter "searchIndexManagementHostAndPort=localhost:$grpc" \
   --setParameter skipAuthenticationToSearchIndexManagementServer=false --setParameter useGrpcForSearch=true \

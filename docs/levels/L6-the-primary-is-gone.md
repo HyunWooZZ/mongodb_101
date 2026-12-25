@@ -61,6 +61,8 @@ The write concern says how many members must have a write before MongoDB tells y
 
 That also holds for an answer such as "duplicate key". If a payment is stored again while the first write is still waiting for the majority, the server lets the second one wait as well before it says that the payment exists. So "it is there already" is as good as "done", as long as both ask for a majority.
 
+**Decide how long you wait.** If there is no majority, a majority write waits, without a limit unless you set one. Each waiting request holds a thread, and soon the service answers nobody. `wtimeout` ends the waiting (`WriteConcern.MAJORITY.withWTimeout(...)` in Java). It does not take the write back: the error means **unknown**, not "failed". That is one more reason why the same payment must be able to arrive twice. The newer drivers have one limit for the whole operation (`timeoutMS`), which the Java driver still calls experimental. Reads get theirs with `maxTimeMS`.
+
 A majority must vote for a new primary, and members vote only for a candidate that is at least as up to date as they are. A majority that votes and a majority that has the write always share a member. So a majority write is always on the new primary.
 
 ### 4. Rollback
@@ -112,7 +114,7 @@ Write what you saw under **L6-1 Observation**, then run `quest check L6-1`.
 
 ## What changed since the book
 
-- **`w: "majority"` is the default since MongoDB 5.0.** The book was written for 4.2, where a write without a write concern used `w: 1`. Old code that sets `w: 1` by hand keeps the old risk.
+- **`w: "majority"` is the default since MongoDB 5.0.** The book was written for 4.2, where a write without a write concern used `w: 1`. Old code that sets `w: 1` by hand keeps the old risk. And a replica set with an arbiter may still default to `w: 1`: a primary, a secondary, and an arbiter do.
 - **Retryable writes are on by default** in drivers made for MongoDB 4.2 and later.
 
 ## Why this way? / Other options

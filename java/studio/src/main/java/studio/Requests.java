@@ -6,6 +6,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
@@ -23,7 +25,7 @@ public final class Requests {
     static final String READY = "mongo-quest: ready";
     static final String ANSWER = "mongo-quest: answer ";
 
-    /** What the game server is told. If the handler throws, it is told "error". */
+    /** What the game server is told. If the handler throws, it is told "error", and you see why. */
     public static final class Answer {
         /** Done, and it stays done. */
         public static final Answer OK = new Answer("ok");
@@ -47,6 +49,8 @@ public final class Requests {
     public interface Handler {
         Answer handle(Document request) throws Exception;
     }
+
+    private static final Set<Class<?>> seen = ConcurrentHashMap.newKeySet();
 
     private Requests() {}
 
@@ -86,6 +90,10 @@ public final class Requests {
         try {
             return handler.handle(request).text;
         } catch (Exception e) {
+            // Each kind once: in a failover hundreds of requests fail alike.
+            if (seen.add(e.getClass())) {
+                System.err.println("answered with \"error\" (this kind is printed once): " + e);
+            }
             return "error";
         }
     }

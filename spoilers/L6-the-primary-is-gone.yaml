@@ -12,7 +12,7 @@ L6-2:
   hints:
     - "insertOne succeeds both times. What makes the two documents different, and which field in them is the same?"
     - "MongoDB can refuse a second document for the same payment, if you tell it what 'the same' means. Look at unique indexes and at the _id field: https://www.mongodb.com/docs/manual/core/index-unique/"
-    - "Ideas. (1) Use the payment ID as _id: it is always unique, and needs no further index. (2) Keep the ObjectId and create a unique index on paymentId before you serve requests. (3) An upsert that filters on the payment ID and only sets fields on insert; without a unique index, two at the same moment can still both insert. For 1 and 2, decide what a duplicate key error means for the game server's question 'is it paid?'."
+    - "Ideas. (1) Use the payment ID as _id: it is unique in a replica set, and needs no further index (in a sharded cluster only if you shard by it, L9). (2) Keep the ObjectId and create a unique index on paymentId before you serve requests. (3) An upsert that filters on the payment ID and only sets fields on insert; without a unique index, two at the same moment can still both insert. For 1 and 2, decide what a duplicate key error means for the game server's question 'is it paid?'."
     - "Last resort, the contract and the Java you need. Done when: a payment ID can exist only once; and asking again about a stored payment is answered OK. Java: a duplicate key makes insertOne throw com.mongodb.MongoWriteException; ErrorCategory.fromErrorCode(e.getError().getCode()) == ErrorCategory.DUPLICATE_KEY tells it apart. Every other exception must still leave the method."
   review: |
     A request can be asked twice, so its effect must be the same when it runs twice: it is idempotent.
