@@ -22,6 +22,15 @@ accident=$(mongosh --quiet "$URI" --eval '
 read -r t i from_t from_i <<<"$accident"
 echo "the accident began at $(date -u -d "@$t" +%T) UTC (oplog $t:$i)"
 
+# The oplog must reach back to the dump. If its oldest entry is younger, the
+# writes in between are gone, and the result would look right and be wrong.
+oldest=$(mongosh --quiet "$URI" --eval 'print(db.getSiblingDB("local").oplog.rs.find().sort({ $natural: 1 }).limit(1).toArray()[0].ts.t)')
+dumped=$(find "$DUMP" -type f -printf '%T@\n' | sort -n | head -1 | cut -d. -f1)
+if [ "$oldest" -gt "$dumped" ]; then
+  echo "the oplog begins $((oldest - dumped)) s after the dump: this restore would have a gap" >&2
+  exit 1
+fi
+
 mongorestore --quiet --port "$SCRATCH_PORT" --nsInclude game.purchases "$DUMP"
 # All writes to the collection since it was last created. Those before the
 # dump are applied again, which changes nothing.

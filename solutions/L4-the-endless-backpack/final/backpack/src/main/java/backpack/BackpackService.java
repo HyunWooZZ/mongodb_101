@@ -19,6 +19,9 @@ import static com.mongodb.client.model.Updates.combine;
 import static com.mongodb.client.model.Updates.inc;
 import static com.mongodb.client.model.Updates.pushEach;
 
+import com.mongodb.ErrorCategory;
+import com.mongodb.MongoWriteException;
+import com.mongodb.client.ClientSession;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
@@ -40,8 +43,10 @@ public class BackpackService {
     private final MongoCollection<Document> items;
     // One small document per player: the newest items and how many there are.
     private final MongoCollection<Document> players;
+    private final MongoClient client;
 
-    BackpackService(MongoDatabase db) {
+    BackpackService(MongoClient client, MongoDatabase db) {
+        this.client = client;
         items = db.getCollection("items");
         items.createIndex(Indexes.compoundIndex(Indexes.ascending("playerId"), Indexes.descending("foundAt")));
         players = db.getCollection("players");
@@ -50,7 +55,7 @@ public class BackpackService {
     public static void main(String[] args) throws Exception {
         Flags flags = Flags.parse(args);
         try (MongoClient client = MongoClients.create(flags.string("uri", "mongodb://localhost:27017"))) {
-            var service = new BackpackService(client.getDatabase(flags.string("db", "backpack")));
+            var service = new BackpackService(client, client.getDatabase(flags.string("db", "backpack")));
             Requests.serve(16, request -> {
                 String player = request.getString("playerId");
                 return switch (request.getString("op")) {
@@ -63,9 +68,23 @@ public class BackpackService {
         }
     }
 
-    // add stores the item, and keeps the player's document up to date.
+    // add stores the item, and keeps the player's document up to date. Both or
+    // neither, in a transaction (L8): after a crash between the two, the count
+    // would be wrong for good.
     Answer add(String playerId, Document item) {
-        items.insertOne(new Document("_id", item.getString("itemId"))
+        try (ClientSession session = client.startSession()) {
+            return session.withTransaction(() -> add(session, playerId, item));
+        } catch (MongoWriteException e) {
+            // The game server asks again: the item is there, and counted.
+            if (e.getError().getCategory() == ErrorCategory.DUPLICATE_KEY) {
+                return Answer.OK;
+            }
+            throw e;
+        }
+    }
+
+    private Answer add(ClientSession session, String playerId, Document item) {
+        items.insertOne(session, new Document("_id", item.getString("itemId"))
                 .append("playerId", playerId)
                 .append("kind", item.getString("kind"))
                 .append("foundAt", item.getDate("foundAt")));
@@ -73,6 +92,7 @@ public class BackpackService {
         // arrive does not matter.
         var newestFirst = new PushOptions().sortDocument(Sorts.descending("foundAt")).slice(SCREEN_SIZE);
         players.updateOne(
+                session,
                 eq("_id", playerId),
                 combine(pushEach("newest", List.of(item), newestFirst), inc("itemCount", 1)),
                 new UpdateOptions().upsert(true));

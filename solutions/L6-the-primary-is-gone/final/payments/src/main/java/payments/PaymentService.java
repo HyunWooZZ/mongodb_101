@@ -25,6 +25,7 @@ import com.mongodb.WriteConcern;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
+import java.util.concurrent.TimeUnit;
 import org.bson.Document;
 import studio.Flags;
 import studio.Requests;
@@ -37,9 +38,13 @@ public class PaymentService {
         // Confirmed means that a majority of the members has the payment, so
         // that every possible new primary has it too. The driver repeats a
         // write once when the primary disappears.
+        //
+        // Without a majority it would wait for ever, and soon all threads
+        // would. After 10 seconds it gives up and the game server hears
+        // "error". That means "unknown": the payment may well be stored.
         MongoClientSettings settings = MongoClientSettings.builder()
                 .applyConnectionString(new ConnectionString(flags.string("uri", "mongodb://localhost:27017")))
-                .writeConcern(WriteConcern.MAJORITY)
+                .writeConcern(WriteConcern.MAJORITY.withWTimeout(10, TimeUnit.SECONDS))
                 .retryWrites(true)
                 .build();
 

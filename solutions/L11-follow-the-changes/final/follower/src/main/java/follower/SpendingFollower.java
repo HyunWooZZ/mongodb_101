@@ -23,7 +23,9 @@
 // Do not read studio.purchases itself: it will be too large for that.
 package follower;
 
+import static com.mongodb.client.model.Filters.and;
 import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Filters.in;
 import static com.mongodb.client.model.Updates.combine;
 import static com.mongodb.client.model.Updates.inc;
 import static com.mongodb.client.model.Updates.set;
@@ -40,6 +42,10 @@ import com.mongodb.client.model.UpdateOneModel;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.WriteModel;
 import com.mongodb.client.model.changestream.ChangeStreamDocument;
+import com.mongodb.client.model.changestream.OperationType;
+import com.mongodb.client.result.UpdateResult;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.bson.BsonDocument;
@@ -52,6 +58,8 @@ import studio.Worker;
 public class SpendingFollower {
     private static final UpdateOptions UPSERT = new UpdateOptions().upsert(true);
     private static final int BATCH_SIZE = 100;
+    // How often a quiet stream saves its place.
+    private static final Duration QUIET = Duration.ofSeconds(10);
 
     private final MongoClient client;
     private final MongoCollection<Document> purchases;
@@ -59,6 +67,8 @@ public class SpendingFollower {
     // One document: the resume token of the last change that is counted, or
     // the time of the first start if none is.
     private final MongoCollection<Document> progress;
+    // The token that is stored now, null before the first one.
+    private BsonDocument stored;
 
     SpendingFollower(MongoClient client) {
         this.client = client;
@@ -77,13 +87,14 @@ public class SpendingFollower {
 
     void follow() throws InterruptedException {
         ChangeStreamIterable<Document> stream =
-                purchases.watch(List.of(Aggregates.match(eq("operationType", "insert"))));
+                purchases.watch(List.of(Aggregates.match(in("operationType", "insert", "invalidate"))));
         Document saved = progress.find(eq("_id", "spending")).first();
         if (saved == null) {
             saved = begin();
         }
         if (saved.containsKey("token")) {
-            stream.resumeAfter(saved.get("token", Document.class).toBsonDocument());
+            stored = saved.get("token", Document.class).toBsonDocument();
+            stream.resumeAfter(stored);
         } else {
             stream.startAtOperationTime(saved.get("startAt", BsonTimestamp.class));
         }
@@ -91,15 +102,29 @@ public class SpendingFollower {
             Worker worker = Worker.start();
             List<WriteModel<Document>> batch = new ArrayList<>();
             BsonDocument token = null;
+            Instant savedAt = Instant.now();
             while (!worker.stopped()) {
                 ChangeStreamDocument<Document> change = changes.tryNext();
                 if (change != null) {
+                    // Somebody dropped or renamed the collection. The stream
+                    // is over, and only a person can say what comes next.
+                    if (change.getOperationType() == OperationType.INVALIDATE) {
+                        throw new IllegalStateException("studio.purchases was dropped or renamed");
+                    }
                     batch.add(count(change.getFullDocument()));
                     token = change.getResumeToken();
                 }
                 if (!batch.isEmpty() && (change == null || batch.size() == BATCH_SIZE)) {
                     save(batch, token);
                     batch.clear();
+                    savedAt = Instant.now();
+                } else if (batch.isEmpty() && savedAt.plus(QUIET).isBefore(Instant.now())) {
+                    // Nothing to count, but the oplog moves on. Without this,
+                    // our place would be forgotten after a quiet week.
+                    if (changes.getResumeToken() != null) {
+                        save(List.of(), changes.getResumeToken());
+                    }
+                    savedAt = Instant.now();
                 }
             }
         }
@@ -127,12 +152,21 @@ public class SpendingFollower {
 
     // save stores the totals and our place in the stream together. After a
     // crash either both are there, or the batch comes again.
+    //
+    // It moves on only from the place where we were. If another copy of this
+    // program has moved it (a deployment starts the new one before it stops
+    // the old one), nothing is counted twice, and one of the two ends.
     private void save(List<WriteModel<Document>> batch, BsonDocument token) {
         try (ClientSession session = client.startSession()) {
             session.withTransaction(() -> {
-                spending.bulkWrite(session, batch);
-                return progress.updateOne(session, eq("_id", "spending"), set("token", token), UPSERT);
+                UpdateResult moved = progress.updateOne(
+                        session, and(eq("_id", "spending"), eq("token", stored)), set("token", token));
+                if (moved.getMatchedCount() == 0) {
+                    throw new IllegalStateException("another copy of this program is running");
+                }
+                return batch.isEmpty() ? null : spending.bulkWrite(session, batch);
             });
         }
+        stored = token;
     }
 }

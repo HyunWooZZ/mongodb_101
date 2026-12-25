@@ -9,7 +9,10 @@ const teams = {
 };
 for (const [team, privileges] of Object.entries(teams)) {
   db.createRole({ role: team + "Team", privileges, roles: [] });
+  // Lab only: at work no password is in a file. Ask for it (passwordPrompt()),
+  // or read it from a secret store.
   db.createUser({ user: team, pwd: team + "-secret", roles: [team + "Team"] });
 }
-// Made for this job: the state of the server, and no documents.
+// Made for this job: the state of the servers. It cannot read collections, but
+// it does see running queries and profiler entries, with the values in them.
 db.createUser({ user: "operator", pwd: "operator-secret", roles: [{ role: "clusterMonitor", db: "admin" }] });

@@ -32,6 +32,8 @@ function openTransactions() {
 function lagSeconds() {
   const members = rs.status().members;
   const primary = members.find((m) => m.stateStr === "PRIMARY");
-  const behind = members.filter((m) => m.stateStr === "SECONDARY").map((m) => (primary.optimeDate - m.optimeDate) / 1000);
-  return Math.max(...behind);
+  // A member that is down or RECOVERING falls behind, too, and never stops.
+  // Without this line a dead member would look like no problem at all.
+  if (!primary || members.some((m) => m !== primary && m.stateStr !== "SECONDARY")) return Infinity;
+  return Math.max(...members.filter((m) => m !== primary).map((m) => (primary.optimeDate - m.optimeDate) / 1000));
 }

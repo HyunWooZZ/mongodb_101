@@ -81,7 +81,11 @@ public class TradeService {
         UpdateResult paid = wallets.updateOne(session, and(eq("_id", from), gte("gems", gems)), inc("gems", -gems));
         boolean done = paid.getModifiedCount() == 1;
         if (done) {
-            wallets.updateOne(session, eq("_id", to), inc("gems", gems));
+            UpdateResult received = wallets.updateOne(session, eq("_id", to), inc("gems", gems));
+            if (received.getMatchedCount() == 0) {
+                // The gems would be gone. This ends the transaction.
+                throw new IllegalStateException("there is no wallet " + to);
+            }
         }
         // The answer is part of the transaction, so a repeated request gets
         // the same one.

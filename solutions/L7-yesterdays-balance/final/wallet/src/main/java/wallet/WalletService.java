@@ -23,6 +23,7 @@ package wallet;
 import static com.mongodb.client.model.Filters.eq;
 import static com.mongodb.client.model.Updates.inc;
 
+import com.mongodb.ReadConcern;
 import com.mongodb.ReadPreference;
 import com.mongodb.client.ClientSession;
 import com.mongodb.client.MongoClient;
@@ -42,7 +43,10 @@ public class WalletService {
         this.client = client;
         this.wallets = client.getDatabase("studio")
                 .getCollection("wallets")
-                .withReadPreference(ReadPreference.secondaryPreferred());
+                .withReadPreference(ReadPreference.secondaryPreferred())
+                // Together with majority writes (the default), a session
+                // keeps its promise in a network partition, too.
+                .withReadConcern(ReadConcern.MAJORITY);
     }
 
     public static void main(String[] args) throws Exception {
