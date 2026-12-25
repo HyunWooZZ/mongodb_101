@@ -54,9 +54,11 @@ case "${1:-}" in
   start)
     case "$component" in
       sharded)
+        extra+=(-e BIND_IP=0.0.0.0)
         name="mongoquest-sharded-$lab" first=$((28017 + 100 * (lab - 1))) ports=3 ready=/tmp/sharded-ready
         ;;
       search)
+        extra+=(-e BIND_IP=0.0.0.0)
         name="mongoquest-search-$lab" first=$((29017 + 100 * (lab - 1))) ports=1 ready=/tmp/search-ready
         ;;
       fleet)
