@@ -79,13 +79,17 @@ func (f *fleet) command(ctx context.Context, script string) *exec.Cmd {
 	if f.c.Dev != "" {
 		return exec.CommandContext(ctx, "docker", "exec", "-i", strings.Replace(f.c.Dev, "dev", "fleet", 1), "bash", "-c", script)
 	}
-	return exec.CommandContext(ctx, "kubectl", "-n", "mongo", "exec", "-i", "deploy/fleet", "--", "bash", "-c", script)
+	return exec.CommandContext(ctx, "kubectl", "-n", "mongo", "exec", "-i", "deploy/fleet", "-c", "fleet", "--", "bash", "-c", script)
 }
 
 func (f *fleet) sh(ctx context.Context, script string) (string, error) {
-	out, err := f.command(ctx, script).CombinedOutput()
+	// Not mixed with the errors: kubectl has remarks of its own there.
+	var errs bytes.Buffer
+	cmd := f.command(ctx, script)
+	cmd.Stderr = &errs
+	out, err := cmd.Output()
 	if err != nil {
-		return "", fmt.Errorf("fleet: %w: %s", err, strings.TrimSpace(string(out)))
+		return "", fmt.Errorf("fleet: %w: %s%s", err, strings.TrimSpace(string(out)), strings.TrimSpace(errs.String()))
 	}
 	return strings.TrimSpace(string(out)), nil
 }

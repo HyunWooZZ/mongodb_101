@@ -81,7 +81,7 @@ Stop it with Ctrl+C. Now look at a certificate, and at what happens to somebody 
 
 ```bash
 machine certs
-fleet() { kubectl -n mongo exec deploy/fleet -- "$@"; }
+fleet() { kubectl -n mongo exec deploy/fleet -c fleet -- "$@"; }
 fleet openssl x509 -in /machines/certs/server.pem -noout -subject -issuer -dates -ext subjectAltName,extendedKeyUsage
 
 # Machine 3 is not a member. It gets TLS, and nothing else.
