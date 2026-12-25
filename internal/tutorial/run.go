@@ -32,7 +32,7 @@ type Runner struct {
 
 	uri    string
 	shells map[int]*shell
-	behind func() error // ends the block in the background
+	behind *background // the block that goes on in another terminal
 }
 
 // Run plays one section. The error says what did not work.
@@ -43,7 +43,7 @@ func (r *Runner) Run(ctx context.Context, s Section) error {
 			sh.kill()
 		}
 		if r.behind != nil {
-			_ = r.behind()
+			r.behind.stop()
 		}
 	}()
 	for _, b := range s.Blocks {
@@ -56,8 +56,7 @@ func (r *Runner) Run(ctx context.Context, s Section) error {
 			err = r.javascript(ctx, b)
 		}
 		if waiting != nil {
-			time.Sleep(patience)
-			if e := waiting(); err == nil {
+			if e := r.finish(waiting); err == nil {
 				err = e
 			}
 		}
@@ -124,21 +123,34 @@ func (r *Runner) bash(ctx context.Context, b Block) error {
 		return err
 	}
 	time.Sleep(patience)
-	r.behind = func() error {
+	r.behind = &background{what: last, out: &out, stop: func() {
 		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 		_ = cmd.Wait()
-		return r.printed(last, out.String())
-	}
+	}}
 	return nil
 }
 
-// printed is the check of whatever ran in the background: it was there to
-// show something.
-func (r *Runner) printed(what, out string) error {
-	fmt.Fprintf(r.Out, "   meanwhile, %.60s ...\n", strings.TrimSpace(what))
-	r.show(out)
-	if strings.TrimSpace(prompt.ReplaceAllString(out, "")) == "" {
-		return fmt.Errorf("%.60s showed nothing", strings.TrimSpace(what))
+// background is a block that goes on in another terminal, to show something.
+type background struct {
+	what string
+	out  *buffer
+	stop func()
+}
+
+// finish ends the background once it has shown something. That can take a
+// moment: a shop whose database was away reports only when it is back.
+func (r *Runner) finish(b *background) error {
+	shown := func() string { return strings.TrimSpace(prompt.ReplaceAllString(b.out.String(), "")) }
+	for deadline := time.Now().Add(time.Minute); shown() == "" && time.Now().Before(deadline); {
+		time.Sleep(time.Second)
+	}
+	time.Sleep(time.Second) // the rest of it
+	b.stop()
+	what, _, _ := strings.Cut(strings.TrimSpace(b.what), "\n")
+	fmt.Fprintf(r.Out, "   meanwhile, %s ...\n", what)
+	r.show(b.out.String())
+	if shown() == "" {
+		return fmt.Errorf("it showed nothing: %s", what)
 	}
 	return nil
 }
@@ -167,10 +179,7 @@ func (r *Runner) javascript(ctx context.Context, b Block) error {
 		sh.send(b.Body)
 		delete(r.shells, 1)
 		time.Sleep(patience)
-		r.behind = func() error {
-			sh.kill()
-			return r.printed(b.Body, sh.out.String())
-		}
+		r.behind = &background{what: b.Body, out: &sh.out, stop: sh.kill}
 		return nil
 	}
 	steps := b.Steps()

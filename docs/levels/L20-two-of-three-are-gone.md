@@ -98,6 +98,9 @@ db.events.insertMany([...Array(20000).keys()].map(k => ({ k, text: "x".repeat(20
 rs.add("localhost:30020")
 who()                         // run it a few times
 
+// Does the new member have a vote yet? rs.conf() does not tell, but this does.
+db.getSiblingDB("local").system.replset.findOne().members.every(m => !m.newlyAdded)   // repeat until it says true
+
 // Two at a time? Read the error.
 two = rs.conf(); two.members = two.members.slice(0, 2); rs.reconfig(two)
 
