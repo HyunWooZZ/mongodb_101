@@ -1,7 +1,7 @@
 # L8 · The Trade
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 8 "Transactions"
-> 🎯 Quests: L8-1 🟢 · L8-2 🔵 · L8-3 💀 · L8-4 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 8 "Transactions"<br>
+> 🎯 Quests: L8-1 🟢 · L8-2 🔵 · L8-3 💀 · L8-4 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

@@ -20,6 +20,17 @@ Prefer SLIs that do not depend on how fast the machine is. If a wrong variant pa
 - **Show order with a timeline** wherever the order of events is the point.
 - A new kind of run is a type that implements `RunSpec`, in its own `internal/quest/actN_*.go`. Changes to such a file play only that act's levels.
 
+## Guides
+
+`docs/` is published at <https://hyunwoozz.github.io/mongodb_101/> by the `docs` workflow, from `main`. `quest show` links to its headings. A new page needs a line in `mkdocs.yml`. To see the site while you write:
+
+```bash
+pip install mkdocs-material==9.8.3
+mkdocs serve
+```
+
+MkDocs needs a blank line before a list and four spaces for a nested one; GitHub does not, so look at the page on the site.
+
 ## Pull requests
 
 - Titles follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), with a level or a part as scope: `feat(L6): …`, `fix(lab): …`. At most 72 characters.

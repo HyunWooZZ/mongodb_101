@@ -1,7 +1,7 @@
 # L7 · Yesterday's Balance
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 11 "Components of a Replica Set" and chapter 12 "Connecting to a Replica Set from Your Application"
-> 🎯 Quests: L7-1 🟢 · L7-2 🔵 · L7-3 🗺️ · L7-4 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 11 "Components of a Replica Set" and chapter 12 "Connecting to a Replica Set from Your Application"<br>
+> 🎯 Quests: L7-1 🟢 · L7-2 🔵 · L7-3 🗺️ · L7-4 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

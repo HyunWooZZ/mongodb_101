@@ -1,7 +1,7 @@
 # L4 · The Endless Backpack
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 9 "Application Design"
-> 🎯 Quests: L4-1 🟢 · L4-2 🔵 · L4-3 🗺️ · L4-4 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 9 "Application Design"<br>
+> 🎯 Quests: L4-1 🟢 · L4-2 🔵 · L4-3 🗺️ · L4-4 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

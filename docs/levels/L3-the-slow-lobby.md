@@ -1,7 +1,7 @@
 # L3 · The Slow Lobby
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 5 "Indexes" and chapter 6 "Special Index and Collection Types"
-> 🎯 Quests: L3-1 🟢 · L3-2 🔵 · L3-3 🗺️ · L3-4 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 5 "Indexes" and chapter 6 "Special Index and Collection Types"<br>
+> 🎯 Quests: L3-1 🟢 · L3-2 🔵 · L3-3 🗺️ · L3-4 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

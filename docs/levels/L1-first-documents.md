@@ -1,7 +1,7 @@
 # L1 · First Documents
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapters 1 to 4
-> 🎯 Quests: L1-1 🟢 · L1-2 🔵 · L1-3 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapters 1 to 4<br>
+> 🎯 Quests: L1-1 🟢 · L1-2 🔵 · L1-3 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

@@ -1,7 +1,7 @@
 # L14 · Who Is Slow?
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 18 "Seeing What Your Application Is Doing" and chapter 22 "Monitoring MongoDB"
-> 🎯 Quests: L14-1 🟢 · L14-2 🔵 · L14-3 🗺️ · L14-4 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 18 "Seeing What Your Application Is Doing" and chapter 22 "Monitoring MongoDB"<br>
+> 🎯 Quests: L14-1 🟢 · L14-2 🔵 · L14-3 🗺️ · L14-4 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

@@ -1,6 +1,6 @@
 # Level map
 
-> How levels are built and graded: [Design](design.md). Chapters are from *MongoDB: The Definitive Guide*, 3rd ed.
+> How levels are built and graded: [Design](design.md). Chapters are from *MongoDB: The Definitive Guide*, 3rd ed.<br>
 > **Must fail** lists the wrong answers CI plays against each level. A level without them is not built.
 
 Status: ✅ playable and verified in CI

@@ -1,7 +1,7 @@
 # L16 · The Dropped Collection
 
-> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 23 "Making Backups"
-> 🎯 Quests: L16-1 🟢 · L16-2 🔵 · L16-3 🗺️ · L16-4 🧠
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 23 "Making Backups"<br>
+> 🎯 Quests: L16-1 🟢 · L16-2 🔵 · L16-3 🗺️ · L16-4 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

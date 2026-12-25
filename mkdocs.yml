@@ -1,0 +1,76 @@
+site_name: Mongo Quest
+site_description: Learn MongoDB by keeping a game studio's operational database correct while real failures are injected.
+site_url: https://hyunwoozz.github.io/mongodb_101/
+repo_url: https://github.com/HyunWooZZ/mongodb_101
+repo_name: HyunWooZZ/mongodb_101
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+# With --strict, a page missing from nav or a link to a missing heading fails.
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+  links:
+    anchors: warn
+    not_found: warn
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - "Act 1: Application developer":
+      - "L1 First Documents": levels/L1-first-documents.md
+      - "L2 The Limited Drop": levels/L2-the-limited-drop.md
+      - "L3 The Slow Lobby": levels/L3-the-slow-lobby.md
+      - "L4 The Endless Backpack": levels/L4-the-endless-backpack.md
+      - "L5 Season Rankings": levels/L5-season-rankings.md
+  - "Act 2: On call for the replica set":
+      - "L6 The Primary Is Gone": levels/L6-the-primary-is-gone.md
+      - "L7 Yesterday's Balance": levels/L7-yesterdays-balance.md
+      - "L8 The Trade": levels/L8-the-trade.md
+  - "Act 3: Outgrowing one replica set":
+      - "L9 Splitting the Matches": levels/L9-splitting-the-matches.md
+      - "L10 The Hot Shard": levels/L10-the-hot-shard.md
+  - "Act 4: Since the book":
+      - "L11 Follow the Changes": levels/L11-follow-the-changes.md
+      - "L12 A Million Heartbeats": levels/L12-a-million-heartbeats.md
+      - "L13 Find My Friend": levels/L13-find-my-friend.md
+  - "Act 5: Platform owner":
+      - "L14 Who Is Slow?": levels/L14-who-is-slow.md
+      - "L15 Keys to the Studio": levels/L15-keys-to-the-studio.md
+      - "L16 The Dropped Collection": levels/L16-the-dropped-collection.md
+  - "Final raid":
+      - "L17 The Raid": levels/L17-the-raid.md
+  - Level map: curriculum.md
+  - Design: design.md
+  - 한국어:
+      - 레벨 맵: ko/curriculum.md
+      - 설계: ko/design.md

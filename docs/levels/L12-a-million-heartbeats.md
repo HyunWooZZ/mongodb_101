@@ -1,7 +1,7 @@
 # L12 · A Million Heartbeats
 
-> 📖 Time series collections are newer than the book. Read [Time series](https://www.mongodb.com/docs/manual/core/timeseries-collections/) instead.
-> 🎯 Quests: L12-1 🟢 · L12-2 🔵 · L12-3 🔵 · L12-4 🧠
+> 📖 Time series collections are newer than the book. Read [Time series](https://www.mongodb.com/docs/manual/core/timeseries-collections/) instead.<br>
+> 🎯 Quests: L12-1 🟢 · L12-2 🔵 · L12-3 🔵 · L12-4 🧠<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story

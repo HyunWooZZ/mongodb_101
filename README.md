@@ -42,7 +42,9 @@ quest show       # what to do now
 
 Grading happens on your machine, and nothing is sent anywhere.
 
-## Design
+## Guides and design
+
+**Guides:** <https://hyunwoozz.github.io/mongodb_101/> (also in [`docs/`](docs/levels/)). Read them there, outside the Codespace, to save its hours.
 
 [How it works](docs/design.md) · [Level map](docs/curriculum.md) · 한국어: [설계](docs/ko/design.md), [레벨 맵](docs/ko/curriculum.md)
 
