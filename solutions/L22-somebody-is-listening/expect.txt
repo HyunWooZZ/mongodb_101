@@ -1,0 +1,11 @@
+# variant  quest  expected
+# starter: from "off" to "only TLS" in one step, one machine after the other.
+starter   L22-2  fail
+# prefer: everybody uses TLS, and nobody has to.
+prefer    L22-2  fail
+# runtime: correct until the power fails. The files still say allowTLS.
+runtime   L22-2  fail
+# trusting: encrypted, with whoever answers.
+trusting  L22-2  fail
+# final: allow, prefer, require, on the machines and in their files.
+final     L22-2  pass

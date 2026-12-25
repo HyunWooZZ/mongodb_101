@@ -1,0 +1,16 @@
+# variant  quest  expected
+# starter: does not wait, so that two machines are down at the same time.
+starter  L18-2  fail
+starter  L18-3  fail
+# order: takes the primary first, and then the machine that took over.
+order    L18-2  fail
+# fcv: switches on what 8.0 cannot read, on the same day.
+fcv      L18-2  fail
+# sleep: waits for a time instead of a state. Good until a machine is slow.
+sleep    L18-2  pass
+sleep    L18-3  fail
+# simple: asks only the primary how everybody is. That has to be enough.
+simple   L18-3  pass
+# final: one machine at a time, when all have caught up, the primary last.
+final    L18-2  pass
+final    L18-3  pass

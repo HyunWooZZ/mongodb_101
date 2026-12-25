@@ -1,0 +1,9 @@
+# variant  quest  expected
+# starter: off and on again. What the machine needs is still gone.
+starter  L19-2  fail
+# resync: repairs the machine, and waits for the next long weekend.
+resync   L19-2  fail
+# primary: only the primary remembers. It may be the next one to be away.
+primary  L19-2  fail
+# final: a new copy, and 90 hours of oplog on every member.
+final    L19-2  pass

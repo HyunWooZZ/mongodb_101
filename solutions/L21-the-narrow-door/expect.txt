@@ -1,0 +1,18 @@
+# variant  quest  expected
+# starter: a client, with its pool, for every request.
+starter  L21-2  fail
+# shared: one client, with the default of up to 100 connections, four times.
+shared   L21-2  fail
+# one: polite, and too slow.
+one      L21-2  fail
+# final: enough for the work, and few enough for the server.
+final    L21-2  pass
+
+# starter: open to the whole building, without a login.
+starter     L21-3  fail
+# everywhere: has a login, and still listens on every address.
+everywhere  L21-3  fail
+# nologin: listens in the right place, and lets everybody in there.
+nologin     L21-3  fail
+# final: every point of the list.
+final       L21-3  pass

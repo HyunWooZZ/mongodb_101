@@ -1,0 +1,13 @@
+# variant  quest  expected
+# starter: asks a majority that does not exist.
+starter  L20-2  fail
+# alone: the shop is open, on one machine.
+alone    L20-2  fail
+# atonce: gives the new machines a vote before they are there.
+atonce   L20-2  fail
+# keep: the lost machines stay in the configuration.
+keep     L20-2  fail
+# fresh: a healthy replica set, without the payments.
+fresh    L20-2  fail
+# final: force once, with what is left, and then one new member at a time.
+final    L20-2  pass
