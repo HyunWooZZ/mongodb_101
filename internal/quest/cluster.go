@@ -19,7 +19,7 @@ import (
 
 // Components are the optional parts of the lab that scripts/cluster.sh can
 // start, and that a level may list under needs.
-var Components = []string{"sharded", "search"}
+var Components = []string{"sharded", "search", "fleet"}
 
 // members is the size of the replica set.
 const members = 3

@@ -1,0 +1,102 @@
+id: L21
+act: 6
+title: The Narrow Door
+book: "Ch. 21, 24 Setting Up MongoDB in Production, Deploying MongoDB"
+guide: docs/levels/L21-the-narrow-door.md
+notes: NOTES.md
+needs: [fleet]
+
+sla: |
+  Our promise to the game:
+  - When everybody comes at the same time, everybody gets an answer.
+  - A new server is set up like the others, and we know why each setting is there.
+
+quests:
+  - id: L21-1
+    type: tutorial
+    title: Who is connected?
+    points: 10
+    goal: |
+      Count the connections of a server, see who holds them, and watch a pool grow. Commands are
+      in the guide.
+    read: ["1. What a connection costs"]
+    predict: ["L21-1 Prediction"]
+    answer: ["L21-1 Observation"]
+
+  - id: L21-2
+    type: mission
+    title: Eight o'clock
+    points: 40
+    goal: |
+      At 20:00 the season starts, and everybody opens the friend list. The service is correct and
+      quick, and yet the database refuses connections. Give the program as many connections as the
+      work needs, and as few as the server can bear.
+    read: ["2. One client, one pool", "3. How many are enough?"]
+    predict: ["L21-2 Prediction"]
+    run:
+      kind: pool
+      program: ./levels/L21-the-narrow-door/lobby
+      instances: 4
+      requests: 2000
+      rate: 10000
+      read_ms: 50
+      max_connections: 150
+      timeout: 12s
+    slos:
+      - sli: peak_connections
+        op: "<="
+        target: 125
+        unit: connections
+        why: The server refuses the 151st, and that can be the other members, or you with a shell.
+      - sli: new_connections
+        op: "<="
+        target: 250
+        unit: connections
+        why: Opening a connection costs more than the query it is for.
+      - sli: error_answers
+        op: "<="
+        target: 0
+        unit: answers
+        why: A player who gets an error taps again, and that is one more request.
+      - sli: unanswered_requests
+        op: "<="
+        target: 0
+        unit: requests
+        why: Waiting a moment is fine. Waiting for good is not.
+
+  - id: L21-3
+    type: mission
+    title: A server like the others
+    points: 30
+    goal: |
+      The shop gets another database server, and you are handed the configuration file of the first
+      one. The studio has a list of what a server must do. Correct the file until a server that is
+      started with it meets every point.
+    read: ["4. The configuration file"]
+    predict: ["L21-3 Prediction"]
+    run:
+      kind: papers
+      config: levels/L21-the-narrow-door/mongod.conf
+    slos:
+      - sli: open_points
+        op: "<="
+        target: 0
+        unit: points
+        why: Each point is on the list because its absence has once cost somebody a night.
+
+  - id: L21-4
+    type: exploration
+    title: Below the database
+    points: 10
+    goal: |
+      A database can be no better than the machine below it. Read the server's own warnings, and
+      go through what the operating system has to provide.
+    read: ["5. Below the database"]
+    answer: ["L21-4 Exploration"]
+
+  - id: L21-5
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L21-5 Quiz 1", "L21-5 Quiz 2", "L21-5 Quiz 3"]

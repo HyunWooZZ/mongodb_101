@@ -45,7 +45,9 @@ Java is used where application code is the lesson (races, retries, sessions, tra
 | Supervisor | `scripts/member.sh` runs `mongod` and restarts it when it dies | `mongod` as PID 1 ignores SIGSTOP from inside its container, and a container that crashes repeatedly runs into Kubernetes' restart back-off |
 | Optional pieces | Started only by levels that need them (`needs:`) | A sharded cluster and a search server do not have to run for every level |
 
-The optional pieces so far: `sharded` (two shards and a mongos, about 670 MB) and `search` (a `mongod` with users and `mongot`, about 700 MB).
+The optional pieces so far: `sharded` (two shards and a mongos, about 670 MB), `search` (a `mongod` with users and `mongot`, about 700 MB), and `fleet` (Act 6).
+
+The **fleet** is five simulated machines in one container, each with a `mongod`, a configuration file, and a service manager. A command, `machine`, stops, starts, wipes, and upgrades them. Act 6 is about breaking and rebuilding replica sets, and none of it may reach the replica set that the other levels use. MongoDB 8.0's `mongod` is copied in beside 9.0's, so that an upgrade is a real one.
 
 ### Making failures fair
 
@@ -62,6 +64,10 @@ Traps that came out of trying it:
 - **A crashed primary that returns at once** (last row) is back before the election, so the others can still copy from it, and a wrong answer nearly passes. The supervisor keeps a crashed member down until quest has seen a new primary.
 - **A frozen secondary still receives.** The members above ran in separate containers. In the lab they share the host's network, where the kernel buffers far more: the primary kept sending its oplog into the sockets of the frozen members, and they read all of it when they woke up. `w: 1` lost 0 of 5,000 payments and passed. So boss fights crash the secondaries instead: what a dead process had not read is gone. The same answer then lost 981 of 5,000.
 - **A crashed program leaves its transactions open.** In L8 an instance dies while its transactions hold popular wallets. The server clears them up after 60 seconds by default, and the reference solution stood still for 87 seconds. quest sets the limit to 5 seconds while the service runs, and the guide explains why.
+
+- **A member's state is old news.** Members ask each other how they are every 2 seconds. Right after a restart `rs.status()` still showed the state before it, and the same upgrade script passed or failed by chance. `machine stop` now returns only when the others have noticed.
+- **The oplog is trimmed every 5 minutes**, and only up to the last checkpoint. For a member to fall off it within a quest, L19 sets both to a second.
+- **Time that does not depend on the machine.** L21 makes every read take 50 ms with a fail point. How many connections the work needs is then arithmetic, and the same everywhere.
 
 ## 4. Grading
 

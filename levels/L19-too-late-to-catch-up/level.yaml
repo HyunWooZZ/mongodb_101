@@ -1,0 +1,83 @@
+id: L19
+act: 6
+title: Too Late to Catch Up
+book: "Ch. 11, 13 Components of a Replica Set, Administration"
+guide: docs/levels/L19-too-late-to-catch-up.md
+notes: NOTES.md
+needs: [fleet]
+
+sla: |
+  Our promise to the team on call:
+  - A machine may be off for a long weekend, 72 hours, and comes back by itself.
+  - Repairing one machine does not stop the shop.
+
+quests:
+  - id: L19-1
+    type: tutorial
+    title: How long do we remember?
+    points: 10
+    goal: |
+      Read how much time the oplog covers, fill it, and see the oldest entries go. Commands are
+      in the guide.
+    read: ["1. The oplog forgets"]
+    predict: ["L19-1 Prediction"]
+    answer: ["L19-1 Observation"]
+
+  - id: L19-2
+    type: mission
+    title: Monday, nine o'clock
+    points: 50
+    goal: |
+      Machine 2 was off all weekend. It is on again, but it says RECOVERING and does not get any
+      further. Bring it back while the shop sells, and see to it that the next long weekend ends
+      better, whichever machine it is.
+    read: ["2. Too stale", "3. Starting from nothing", "4. How large is large enough?"]
+    predict: ["L19-2 Prediction"]
+    answer: ["L19-2 Retrospective"]
+    steps:
+      - {id: a, title: Bring machine 2 back, slos: [stale_members]}
+      - {id: b, title: Remember for 72 hours, slos: [covered_hours]}
+    run:
+      kind: stale
+      script: levels/L19-too-late-to-catch-up/repair.sh
+      rate: 100
+      mb_per_hour: 50
+      timeout: 3m
+    slos:
+      - sli: stale_members
+        op: "<="
+        target: 0
+        unit: members
+        why: With one member missing, the next failure stops the shop.
+      - sli: covered_hours
+        op: ">="
+        target: 72
+        unit: h
+        why: Three days without anybody in the office happen several times a year.
+      - sli: longest_pause
+        op: "<="
+        target: 3
+        unit: s
+        why: Two members are healthy. There is no reason to interrupt them.
+      - sli: lost_payments
+        op: "<="
+        target: 0
+        unit: payments
+        why: The healthy members hold the only good copies. Be careful which one you touch.
+
+  - id: L19-3
+    type: exploration
+    title: Four terabytes
+    points: 10
+    goal: |
+      In the lab, starting from nothing takes seconds. Estimate it for a database of 4 TB, and
+      find a faster way to give a machine its data.
+    read: ["5. When starting from nothing takes too long"]
+    answer: ["L19-3 Exploration"]
+
+  - id: L19-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L19-4 Quiz 1", "L19-4 Quiz 2", "L19-4 Quiz 3"]

@@ -1,0 +1,108 @@
+# L19 · Too Late to Catch Up
+
+> 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 11 "Components of a Replica Set" (syncing) and chapter 13 "Administration" (resizing the oplog)<br>
+> 🎯 Quests: L19-1 🟢 · L19-2 🔵 · L19-3 🗺️ · L19-4 🧠<br>
+> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+
+## The story
+
+On Friday evening somebody pulled the wrong cable. The shop did not notice: two of three machines were enough. On Monday morning the cable is back, machine 2 is on, and everybody expects it to catch up. An hour later it still says `RECOVERING`.
+
+## Core ideas
+
+### 1. The oplog forgets
+
+A secondary copies the oplog of another member (L6). The oplog has a fixed size: when it is full, the oldest entries go. So it covers a stretch of **time**, and how long that is depends on how much is written.
+
+```
+quiet Sunday     ├──────────────── 100 hours ────────────────┤
+Friday night                                     ├─ 9 hours ─┤
+                 the same number of megabytes
+```
+
+This stretch is the **oplog window**. `rs.printReplicationInfo()` shows it for the member you ask.
+
+### 2. Too stale
+
+```
+machine 0's oplog              ├───────────────────────────────▶ now
+machine 2 has     ──────────●
+                            └──── what it needs next is gone
+```
+
+Machine 2 knows exactly what it needs next, and asks every other member for it. If nobody has it any more, there is no way to catch up. Skipping the gap would give a member that looks healthy and is wrong, so it stays in `RECOVERING` and serves nobody. Restarting it changes nothing: what it needs is still gone.
+
+### 3. Starting from nothing
+
+A member with an empty data directory makes an **initial sync**: it copies all collections from another member, builds the indexes, and then applies everything that was written in the meantime. The replica set does this by itself as soon as the member starts.
+
+Before you delete a data directory, be sure whose it is. A machine that says `RECOVERING` has nothing that the others do not have. The two that serve the shop hold the only good copies.
+
+An initial sync reads everything from its source, and the shop feels that. The new member also collects the oplog entries that arrive while it copies, and needs disk space for them. Until it is done you have two copies, not three.
+
+### 4. How large is large enough?
+
+Work it out from the time, not from the disk:
+
+> megabytes per hour in the **busiest** hour × hours that a machine may be away = size
+
+- Any member may be the one that has to help. **Every** member needs the size.
+- `replSetResizeOplog` changes it while mongod runs, on the member that you ask and on no other. The least it accepts is 990 MB. It wants the size as a `Double`.
+- `replication.oplogSizeMB` in the file is used once, when a member makes its oplog. It does nothing for an oplog that exists, and everything for a member that starts from nothing.
+- `storage.oplogMinRetentionHours` promises a time instead of a size. The oplog then grows as far as it has to, and fills the disk if nobody watches.
+
+By default a member takes 5% of the free disk, at least 990 MB and at most 50 GB. Whether that is much or little, only your write load can say.
+
+### 5. When starting from nothing takes too long
+
+For a large database an initial sync takes many hours or days. All that time one member less can fail, another one works for two, and a longer break in the connection may mean that everything starts again.
+
+The other way is to bring the data by other means: a snapshot of the disk of a healthy member, with the database `local` in it, because that is where the oplog lives. The new member then only has to catch up from the moment of the snapshot, and that moment must be within the oplog window. Files that are copied from a running mongod without a snapshot are no copy, and neither is a `mongodump`.
+
+## Quests
+
+### 🟢 L19-1 How long do we remember?
+
+Write **L19-1 Prediction** first. Then make a replica set with a tiny oplog:
+
+```bash
+make fleet
+OPLOG_MB=8 machine new 9.0
+mongosh "mongodb://localhost:30017,localhost:30018,localhost:30019/studio?replicaSet=fleet"
+```
+
+```javascript
+rs.printReplicationInfo()
+fill = n => { for (let i = 0; i < n; i++) db.events.insertMany([...Array(100).keys()].map(k => ({ k, text: "x".repeat(10000) }))) }
+fill(3)
+rs.printReplicationInfo()     // the last event moves on
+
+fill(20); sleep(3000); fill(5); sleep(3000)
+rs.printReplicationInfo()     // and now the first one, too
+rs.printSecondaryReplicationInfo()
+
+// One member at a time. This one is the primary.
+db.adminCommand({ replSetResizeOplog: 1, size: Double(2000) })
+rs.printReplicationInfo()
+new Mongo("mongodb://localhost:30018/?directConnection=true").getDB("local").oplog.rs.stats().maxSize / 1024 / 1024
+```
+
+Write what you saw under **L19-1 Observation**, then run `quest check L19-1`.
+
+## What changed since the book
+
+- **`oplogMinRetentionHours`** (4.4): a promise in hours instead of megabytes.
+- **Initial sync by copying files** (5.2) is quicker than reading every document, and part of the Enterprise edition.
+
+## Why this way? / Other options
+
+- **A generous oplog** costs disk and nothing else. It decides how long a machine may be away, how long a change stream may pause (L11), and how old the last dump may be for a point-in-time restore (L16).
+- **An alarm on the window**: watch the hours that the oplog covers, and wake somebody while a missing member can still catch up.
+- **More members** give the shop a reserve while one of them starts from nothing.
+- **Hosted services** replace a member from a snapshot. The arithmetic is the same.
+
+## Official documentation
+
+- [Replica set oplog](https://www.mongodb.com/docs/manual/core/replica-set-oplog/)
+- [Resync a member](https://www.mongodb.com/docs/manual/tutorial/resync-replica-set-member/)
+- [replSetResizeOplog](https://www.mongodb.com/docs/manual/reference/command/replSetResizeOplog/)

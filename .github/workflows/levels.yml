@@ -145,6 +145,12 @@ jobs:
             mongosh "mongodb://quest:quest@localhost:29017/studio?authSource=admin&directConnection=true" --quiet \
               --eval 'print("logged in as", db.runCommand({ connectionStatus: 1 }).authInfo.authenticatedUsers[0].user)' </dev/null
           fi
+          if kubectl -n mongo get deployment fleet >/dev/null 2>&1; then
+            OPLOG_MB=8 machine new 9.0
+            machine status
+            mongosh "mongodb://localhost:30017,localhost:30018,localhost:30019/studio?replicaSet=fleet" --quiet \
+              --eval 'print("fleet:", rs.status().members.length, "members, oplog of", db.getReplicationInfo().configuredLogSizeMB, "MB")' </dev/null
+          fi
       - name: Lab state on failure
         if: failure()
         run: |

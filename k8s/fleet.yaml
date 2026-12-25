@@ -1,0 +1,50 @@
+# Act 6's fleet: five simulated machines on localhost:30017 to 30021
+# (scripts/fleet.sh, scripts/machine.sh). Levels start it with
+# `needs: [fleet]`. Its data goes away with the pod: every quest makes its own.
+#
+# In production, one pod or one server runs one mongod. Five in one pod is a
+# lab's shortcut: a script can stop, wipe, and upgrade "machines" with a
+# single command, and cannot reach anything else.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fleet
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: fleet}
+  template:
+    metadata:
+      labels: {app: fleet}
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      terminationGracePeriodSeconds: 5
+      # The program of the version to upgrade from.
+      initContainers:
+        - name: mongodb-8
+          image: mongo:8.0.40
+          command: ["bash", "-c", "mkdir -p /versions/8.0 && cp /usr/bin/mongod /versions/8.0/"]
+          volumeMounts:
+            - {name: versions, mountPath: /versions}
+      containers:
+        - name: fleet
+          image: mongo:9.0.9
+          command: ["bash", "/scripts/fleet.sh", "30017"]
+          env:
+            - {name: FLEET_PORT, value: "30017"}
+          readinessProbe:
+            exec: {command: ["test", "-e", "/tmp/fleet-ready"]}
+            periodSeconds: 1
+          resources:
+            requests: {memory: 800Mi, cpu: 200m}
+            limits: {memory: 2200Mi}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: versions, mountPath: /versions}
+      volumes:
+        - name: scripts
+          configMap: {name: scripts}
+        - name: versions
+          emptyDir: {}

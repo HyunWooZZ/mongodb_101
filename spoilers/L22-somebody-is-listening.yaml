@@ -1,0 +1,12 @@
+L22-2:
+  hints:
+    - "Look at when the pause began. Which machines could still talk to each other then? Use the table in section 3 for every pair, and for the shop."
+    - "No member may ever meet a neighbour that does not understand it. Which mode understands everybody? https://www.mongodb.com/docs/manual/tutorial/upgrade-cluster-to-ssl/"
+    - "The first step needs a restart, machine by machine, the primary last (L18). The next two can be done with setParameter on each running member. When is it the shop's turn?"
+    - "After your script the power fails. Which mode is in the files?"
+  review: |
+    allowTLS on every machine, then preferTLS, then the clients, then requireTLS. After each step
+    everybody understands everybody, so each could last a week, and can be taken back. The two
+    later steps need no restart, but the file has to say the same, or the next power cut brings
+    plain text back. And the check of the certificates stays on: allowInvalidCertificates makes the
+    first error go away, and lets in whoever is in the middle.

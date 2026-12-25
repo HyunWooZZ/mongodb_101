@@ -1,7 +1,7 @@
 # L14 · Who Is Slow?
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 18 "Seeing What Your Application Is Doing" and chapter 22 "Monitoring MongoDB"<br>
-> 🎯 Quests: L14-1 🟢 · L14-2 🔵 · L14-3 🗺️ · L14-4 🧠<br>
+> 🎯 Quests: L14-1 🟢 · L14-2 🔵 · L14-3 🗺️ · L14-4 🧠 · L14-5 🗺️<br>
 > ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
 
 ## The story
@@ -46,6 +46,19 @@ mongod ──▶ exporter ──▶ Prometheus ──▶ rules ──▶ alert m
                                        5 minutes" repeats
 ```
 
+### 5. What runs out first
+
+An incident is a number that jumps. Capacity is a number that creeps, and no alarm rings for it until the day it is too late.
+
+| What | How much there is | How to see it creep |
+|---|---|---|
+| **Cache** | `cacheSizeGB` | pages **read into** the cache. If the data that is used every day fits, hardly any. If it does not, the number grows with every query |
+| **Disk** | the volume | `dataSize`, `indexSize`, and the free space, once a week |
+| **Connections** | `maxIncomingConnections` | the peak of the week (L21) |
+| **Oplog window** | its size | hours, on the busiest day (L19) |
+
+The data that is used every day, with the indexes for it, is the **working set**. It is much smaller than the database if people play this week's matches, and as large as the database if a report reads everything every night. It should fit into the cache. When it stops fitting, nothing breaks: reads go to the disk, one after the other, and everything gets ten times slower within a few weeks of growth.
+
 ## Quests
 
 ### 🟢 L14-1 Watch it work
@@ -81,6 +94,36 @@ db.noise.drop()
 ```
 
 Write what you saw under **L14-1 Observation**, then run `quest check L14-1`.
+
+### 🗺️ L14-5 Will it last until summer?
+
+Use one of Act 6's simulated machines for this, so that it disturbs nobody:
+
+```bash
+make fleet
+machine new 9.0
+mongosh "mongodb://localhost:30017/studio?directConnection=true"
+```
+
+Make its cache small, and fill a collection beyond it. Then compare a small working set with a large one:
+
+```javascript
+db.adminCommand({ setParameter: 1, wiredTigerEngineRuntimeConfig: "cache_size=64M" }).ok
+noise = () => require("crypto").randomBytes(6000).toString("base64")
+fill = () => { for (let i = 0; i < 20; i++) db.matches.insertMany([...Array(1000).keys()].map(k => ({ _id: i * 1000 + k, replay: noise() }))) }
+fill()
+
+cache = () => { const c = db.serverStatus().wiredTiger.cache; return { usedMB: Math.round(c["bytes currently in the cache"] / 1e6), maxMB: Math.round(c["maximum bytes configured"] / 1e6), readMB: Math.round(c["bytes read into cache"] / 1e6) } }
+visit = (n, among) => { const before = cache().readMB; for (let i = 0; i < n; i++) db.matches.findOne({ _id: Math.floor(Math.random() * among) }); return "MB read into the cache: " + (cache().readMB - before) }
+
+visit(3000, 2000)       // everybody looks at this week's matches ...
+visit(3000, 2000)       // ... and again
+visit(3000, 20000)      // somebody looks at all of them ...
+visit(3000, 20000)      // ... and again
+cache()
+
+s = db.stats(1024 * 1024); ({ dataMB: s.dataSize, onDiskMB: s.storageSize, indexMB: s.indexSize, diskUsedMB: Math.round(s.fsUsedSize), diskMB: Math.round(s.fsTotalSize) })
+```
 
 ## What changed since the book
 

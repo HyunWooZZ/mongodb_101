@@ -1,0 +1,85 @@
+id: L20
+act: 6
+title: Two of Three Are Gone
+book: "Ch. 10, 11, 13 Replica Sets, Administration"
+guide: docs/levels/L20-two-of-three-are-gone.md
+notes: NOTES.md
+needs: [fleet]
+
+sla: |
+  Our promise to the studio, for the day nobody wants to think about:
+  - If a data center is lost, the shop is back within minutes.
+  - On the evening of that day, the next machine may fail.
+
+quests:
+  - id: L20-1
+    type: tutorial
+    title: Change a machine
+    points: 10
+    goal: |
+      Read the replica set's configuration, bring in a spare machine, and send an old one away,
+      while everything works. Commands are in the guide.
+    read: ["1. The configuration"]
+    predict: ["L20-1 Prediction"]
+    answer: ["L20-1 Observation"]
+
+  - id: L20-2
+    type: boss
+    title: Alone
+    points: 60
+    goal: |
+      A data center is under water, and with it machines 0 and 1. Machine 2 has every payment and
+      serves none. Make it sell again, and then build a whole replica set with the two spare
+      machines, without closing the shop a second time.
+    read: ["2. No majority, no primary", "3. Force", "4. New members"]
+    predict: ["L20-2 Prediction"]
+    answer: ["L20-2 Retrospective"]
+    run:
+      kind: majority
+      script: levels/L20-two-of-three-are-gone/recover.sh
+      rate: 100
+      boot: 15
+      timeout: 3m
+    slos:
+      - sli: seconds_down
+        op: "<="
+        target: 12
+        unit: s
+        why: Everything the shop needs is on machine 2. Waiting for new hardware helps nobody.
+      - sli: longest_pause
+        op: "<="
+        target: 3
+        unit: s
+        why: The shop has just come back. New members must not stop it again.
+      - sli: healthy_voters
+        op: ">="
+        target: 3
+        unit: members
+        why: One member is one failure away from losing everything.
+      - sli: dead_members
+        op: "<="
+        target: 0
+        unit: members
+        why: A member that will never come back still counts whenever a majority is needed.
+      - sli: lost_payments
+        op: "<="
+        target: 0
+        unit: payments
+        why: Machine 2 holds the only copy in the world.
+
+  - id: L20-3
+    type: exploration
+    title: Where to put five members
+    points: 10
+    goal: |
+      Plan a replica set that survives the loss of a data center without anybody getting up.
+      Decide how many members it has, where they stand, and which of them may become primary.
+    read: ["5. Members of every kind"]
+    answer: ["L20-3 Exploration"]
+
+  - id: L20-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L20-4 Quiz 1", "L20-4 Quiz 2", "L20-4 Quiz 3"]

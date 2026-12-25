@@ -218,20 +218,29 @@ func (c *clients) Answers() map[string]int {
 func (r *Runner) startService(ctx context.Context, bin string, n int, onAnswer func(answer), onMail func(string), args ...string) (svc *service, ok bool, err error) {
 	svc = newService(bin, r.Out, onAnswer, append([]string{"-uri", r.Cluster.URI()}, args...)...)
 	svc.onMail = onMail
+	if ok, err = r.startAll(ctx, svc, n); !ok {
+		return nil, false, err
+	}
+	return svc, true, nil
+}
+
+// startAll starts instances 0 to n-1 of svc and waits until they read
+// requests. ok is false when one does not, which has been reported then.
+func (r *Runner) startAll(ctx context.Context, svc *service, n int) (ok bool, err error) {
 	for i := range n {
 		if err := svc.Start(i); err != nil {
 			svc.Finish(0)
-			return nil, false, err
+			return false, err
 		}
 	}
 	for i := range n {
 		if err := svc.WaitReady(ctx, i, 30*time.Second); err != nil {
 			svc.Finish(0)
 			r.printf("⚠️  Instance %d: %v\n", i, err)
-			return nil, false, nil
+			return false, nil
 		}
 	}
-	return svc, true, nil
+	return true, nil
 }
 
 // serve plays the clients and the quest's chaos against n instances of the

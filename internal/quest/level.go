@@ -189,7 +189,9 @@ func (l *Level) loadSpoilers(path string) error {
 }
 
 // LoadLevels reads every levels/*/level.yaml under root, with its hints and
-// reviews from spoilers/, ordered by level number (L2 before L10).
+// reviews from spoilers/, ordered by act and then by level number (L2 before
+// L10). A level that is added later has a high number, whatever its act is,
+// and the raid stays the last one.
 func LoadLevels(root string) ([]*Level, error) {
 	paths, err := filepath.Glob(filepath.Join(root, "levels", "*", "level.yaml"))
 	if err != nil {
@@ -213,7 +215,7 @@ func LoadLevels(root string) ([]*Level, error) {
 	}
 	// IDs are "L<n>" without leading zeros, so a shorter ID is a smaller number.
 	slices.SortFunc(levels, func(a, b *Level) int {
-		return cmp.Or(cmp.Compare(len(a.ID), len(b.ID)), strings.Compare(a.ID, b.ID))
+		return cmp.Or(cmp.Compare(a.Act, b.Act), cmp.Compare(len(a.ID), len(b.ID)), strings.Compare(a.ID, b.ID))
 	})
 	return levels, nil
 }

@@ -1,0 +1,105 @@
+id: L18
+act: 6
+title: Nobody Notices
+book: "Ch. 13, 24 Administration, Deploying MongoDB"
+guide: docs/levels/L18-nobody-notices.md
+notes: NOTES.md
+needs: [fleet]
+
+sla: |
+  Our promise to the players:
+  - The shop is open while we work on its servers.
+  - Whatever we change today, we can change back tomorrow.
+
+quests:
+  - id: L18-1
+    type: tutorial
+    title: One machine at a time
+    points: 10
+    goal: |
+      Stop a secondary, then the primary, and watch who can still write. Commands are in the
+      guide.
+    read: ["1. Two of three", "2. A clean stop"]
+    predict: ["L18-1 Prediction"]
+    answer: ["L18-1 Observation"]
+
+  - id: L18-2
+    type: mission
+    title: From eight to nine
+    points: 40
+    goal: |
+      The shop's three machines run MongoDB 8.0. Upgrade them to 9.0 while the shop sells. The
+      script you inherited has done it many times, on a system with one machine. Players must
+      notice nothing, and the way back to 8.0 must stay open.
+    read: ["3. A rolling upgrade", "4. Programs and data formats"]
+    predict: ["L18-2 Prediction"]
+    run:
+      kind: upgrade
+      script: levels/L18-nobody-notices/upgrade.sh
+      from: "8.0"
+      to: "9.0"
+      rate: 100
+      boot: [4, 4, 4]
+      timeout: 3m
+    slos: &upgrade
+      - sli: longest_pause
+        op: "<="
+        target: 3
+        unit: s
+        why: The game waits 5 seconds for the shop before it shows an error.
+      - sli: lost_payments
+        op: "<="
+        target: 0
+        unit: payments
+        why: Maintenance is no excuse.
+      - sli: old_machines
+        op: "<="
+        target: 0
+        unit: machines
+        why: A replica set with two versions is a step on the way, not a place to stay.
+      - sli: elections
+        op: "<="
+        target: 1
+        unit: elections
+        why: Every election interrupts all writes. One is needed, when the primary's turn comes.
+      - sli: no_way_back
+        op: "<="
+        target: 0
+        why: If 9.0 has a problem on Friday night, the team on call wants to go back.
+
+  - id: L18-3
+    type: boss
+    title: The slow machine
+    points: 40
+    goal: |
+      The same upgrade, with more traffic. One machine takes much longer to boot than the others,
+      and nobody has told you which.
+    read: ["3. A rolling upgrade"]
+    predict: ["L18-3 Prediction"]
+    answer: ["L18-3 Retrospective"]
+    run:
+      kind: upgrade
+      script: levels/L18-nobody-notices/upgrade.sh
+      from: "8.0"
+      to: "9.0"
+      rate: 300
+      boot: [3, 25, 3]
+      timeout: 4m
+    slos: *upgrade
+
+  - id: L18-4
+    type: exploration
+    title: Who does this at three in the morning?
+    points: 10
+    goal: |
+      Nobody should run such a script by hand on fifty replica sets. Find out how an operator or a
+      hosted service does it, and what it cannot know about your system.
+    read: ["5. Who does the work"]
+    answer: ["L18-4 Exploration"]
+
+  - id: L18-5
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L18-5 Quiz 1", "L18-5 Quiz 2", "L18-5 Quiz 3"]

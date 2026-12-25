@@ -10,12 +10,15 @@
 #                                  or 28117-28119
 #   scripts/dev-lab.sh start search [n]
 #                                  L13's database and mongot, on 29017 or 29117
+#   scripts/dev-lab.sh start fleet [n]
+#                                  Act 6's machines, on 30017-30021 or 30117-30121
 #   QUEST_DEV_LAB=1 bin/quest check L6-2
 set -euo pipefail
 
 IMAGE=mongo:9.0.9
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 component=
+extra=(--memory 1200m)
 if [ "${1:-}" = start ]; then
   component="${2:-}"
   set -- start "${3:-1}"
@@ -53,14 +56,21 @@ case "${1:-}" in
       search)
         name="mongoquest-search-$lab" first=$((29017 + 100 * (lab - 1))) ports=1 ready=/tmp/search-ready
         ;;
+      fleet)
+        name="mongoquest-fleet-$lab" first=$((30017 + 100 * (lab - 1))) ports=5 ready=/tmp/fleet-ready
+        # The program of the version to upgrade from (k8s/fleet.yaml does the same).
+        docker run --rm -v mongoquest-versions:/versions mongo:8.0.40 \
+          bash -c '[ -x /versions/8.0/mongod ] || { mkdir -p /versions/8.0 && cp /usr/bin/mongod /versions/8.0/; }'
+        extra=(--memory 1800m -v mongoquest-versions:/versions -e FLEET_BIND=0.0.0.0 -e "FLEET_PORT=$first")
+        ;;
       *)
-        echo "unknown component '$component' (known: sharded, search)" >&2
+        echo "unknown component '$component' (known: sharded, search, fleet)" >&2
         exit 2
         ;;
     esac
     if [ -z "$(docker ps -q --filter "name=^$name\$")" ]; then
       docker rm -f "$name" "$name-mongot" >/dev/null 2>&1 || true
-      docker run -d --name "$name" --memory 1200m -p "127.0.0.1:$first-$((first + ports - 1)):$first-$((first + ports - 1))" \
+      docker run -d --name "$name" "${extra[@]}" -p "127.0.0.1:$first-$((first + ports - 1)):$first-$((first + ports - 1))" \
         -v "$ROOT/scripts:/scripts:ro" "$IMAGE" bash "/scripts/$component.sh" "$first" >/dev/null
     fi
     deadline=$((SECONDS + 60))
@@ -76,7 +86,7 @@ case "${1:-}" in
     fi
     ;;
   down)
-    docker rm -f "$name" "mongoquest-sharded-$lab" "mongoquest-search-$lab-mongot" "mongoquest-search-$lab" >/dev/null 2>&1 || true
+    docker rm -f "$name" "mongoquest-sharded-$lab" "mongoquest-search-$lab-mongot" "mongoquest-search-$lab" "mongoquest-fleet-$lab" >/dev/null 2>&1 || true
     ;;
   *)
     echo "usage: scripts/dev-lab.sh up | down [n], or start <component> [n]" >&2

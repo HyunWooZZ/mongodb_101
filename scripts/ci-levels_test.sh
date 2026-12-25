@@ -8,7 +8,7 @@ PICK="$ROOT/scripts/ci-levels.sh"
 ALL="$("$PICK" --list all)"
 L6="$("$PICK" --list L6-the-primary-is-gone,L17-the-raid)"
 L9="$("$PICK" --list L9-splitting-the-matches)"
-ACT2="$(jq -c '[.[] | select(.act == 2 or .act == 6)]' <<<"$ALL")"
+ACT2="$(jq -c '[.[] | select(.act == 2 or .act == 7)]' <<<"$ALL")"
 ACT3="$(jq -c '[.[] | select(.act == 3)]' <<<"$ALL")"
 failures=0
 

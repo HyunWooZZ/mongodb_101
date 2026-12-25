@@ -1,0 +1,23 @@
+L18-2:
+  hints:
+    - "Run it once and look at the longest pause. How many machines were up at that moment? `machine start` returns before the machine is there."
+    - "Between two machines, wait until all three members are PRIMARY or SECONDARY and nobody is behind. rs.status() has stateStr and optimeDate for each member: https://www.mongodb.com/docs/manual/reference/command/replSetGetStatus/"
+    - "If the primary is not the last one, the machine that takes over from it has its own turn later. That is one more election. db.hello().primary names the primary."
+    - "A script can use mongosh in a condition: `until mongosh --quiet \"$URI\" --eval 'quit(<all is well> ? 0 : 1)'; do sleep 1; done`. Give it a deadline, and check once before you touch the first machine."
+  review: |
+    One machine at a time, and after each one a question about the state: are all members back, and
+    have they caught up? The primary goes last, so that there is one election. The feature
+    compatibility version stays at 8.0. Try it: stop a machine, install 8.0 again, and it comes
+    back as if nothing had happened. After setFeatureCompatibilityVersion 9.0 it would refuse to
+    start. The script also checks before the first step. If a member is missing already, taking
+    another one closes the shop.
+L18-3:
+  hints:
+    - "Look at when the longest pause began, and at which machine was booting then."
+    - "Every `sleep` in your script is a bet on how long something takes. Which question would you like to ask instead?"
+    - "The member itself knows best whether it is back: mongosh --port $((PORT + n)) and db.hello().secondary. While it boots, nobody answers, and that is an answer, too."
+  review: |
+    A script that sleeps works until a machine is slow, and it is slow on the day of the upgrade:
+    after a reboot its cache is empty, or it has much to catch up on. A script that waits for a
+    state is right on every machine, and often faster. What remains is the end: if the state does
+    not come within a few minutes, stop and call somebody. Never go on.
