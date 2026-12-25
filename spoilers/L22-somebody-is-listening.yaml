@@ -6,7 +6,7 @@ L22-2:
     - "After your script the power fails. Which mode is in the files?"
   review: |
     allowTLS on every machine, then preferTLS, then the clients, then requireTLS. After each step
-    everybody understands everybody, so each could last a week, and can be taken back. The two
+    everybody understands everybody, so each could last a week. (The way back needs the file and a restart: a running mongod only goes up.) The two
     later steps need no restart, but the file has to say the same, or the next power cut brings
     plain text back. And the check of the certificates stays on: allowInvalidCertificates makes the
     first error go away, and lets in whoever is in the middle.

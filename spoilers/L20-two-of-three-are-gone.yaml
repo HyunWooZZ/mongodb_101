@@ -10,5 +10,6 @@ L20-2:
     and vote afterwards. Whoever forces all three into the configuration at once has a majority of
     two, and only one member with data. The shop then waits until the hardware has booted and
     copied everything. In the lab that is 20 seconds, with real data a day.
-    What the script cannot do is decide. If the other data center is alive and only cut off, it has
+    The script refuses to force anything while another member answers. That also makes it safe to
+    start it twice. What it cannot do is decide. If the other data center is alive and only cut off, it has
     a majority and a primary, and you have just made a second one.

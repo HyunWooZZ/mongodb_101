@@ -44,6 +44,8 @@ for n in 0 1 2 3 4; do
   rm -f "/machines/$n/on" "/machines/$n/pid" "/machines/$n/lost"
   look_after "$n" &
 done
+# Lab only: this data is thrown away. A container with real data gives mongod
+# the time to stop cleanly, and waits for it (scripts/member.sh).
 trap 'kill $(cat /machines/*/pid 2>/dev/null) 2>/dev/null; exit 0' TERM INT
 touch /tmp/fleet-ready
 echo "the fleet is ready"

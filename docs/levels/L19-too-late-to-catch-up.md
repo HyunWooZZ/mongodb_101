@@ -32,13 +32,17 @@ machine 2 has     ──────────●
 
 Machine 2 knows exactly what it needs next, and asks every other member for it. If nobody has it any more, there is no way to catch up. Skipping the gap would give a member that looks healthy and is wrong, so it stays in `RECOVERING` and serves nobody. Restarting it changes nothing: what it needs is still gone.
 
+`RECOVERING` alone does not prove that. A member is in this state for a moment after many a restart, and leaves it by itself. The proof is in two times: the last operation that machine 2 has applied, and the oldest entry in the oplogs of the others.
+
 ### 3. Starting from nothing
 
 A member with an empty data directory makes an **initial sync**: it copies all collections from another member, builds the indexes, and then applies everything that was written in the meantime. The replica set does this by itself as soon as the member starts.
 
-Before you delete a data directory, be sure whose it is. A machine that says `RECOVERING` has nothing that the others do not have. The two that serve the shop hold the only good copies.
+Before you delete a data directory, be sure whose it is, that this member really cannot catch up, and that the others are healthy: from now on they hold the only good copies. If there is room, move the directory aside instead, and delete it when all is well.
 
-An initial sync reads everything from its source, and the shop feels that. The new member also collects the oplog entries that arrive while it copies, and needs disk space for them. Until it is done you have two copies, not three.
+An initial sync reads everything from its source, and the shop feels that. The new member also collects the oplog entries that arrive while it copies, and needs disk space for them. Until it is done you have two copies, not three. By default it copies from the primary. `initialSyncSourceReadPreference: secondary` at its start spares the one that the shop needs most.
+
+The manual goes one step further: take the member out of the configuration, let it copy with `votes: 0`, and give the vote back when it has caught up. Then it does not count for any majority while it is empty. In a set of three the majority is two either way, so the short way does here. In a larger set, or if more than one member is ill, take the long one. And `SECONDARY` at the end is not enough: look at the lag, too.
 
 ### 4. How large is large enough?
 

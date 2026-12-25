@@ -105,7 +105,7 @@ machine new 9.0
 mongosh "mongodb://localhost:30017/studio?directConnection=true"
 ```
 
-Make its cache small, and fill a collection beyond it. Then compare a small working set with a large one:
+Make its cache small (lab only: at work leave this setting alone), and fill a collection beyond it. Then compare a small working set with a large one:
 
 ```javascript
 db.adminCommand({ setParameter: 1, wiredTigerEngineRuntimeConfig: "cache_size=64M" }).ok

@@ -42,7 +42,7 @@ An operation occupies a connection for as long as it takes. So:
 So there are two limits, and you choose between them:
 
 - **from below**: the work to do, divided by the time you have for it;
-- **from above**: what the server can take, minus what is not yours (other members, monitoring, a shell for the worst night), divided by the number of instances.
+- **from above**: what the server can take, minus what is not yours (other members, monitoring, a shell for the worst night), divided by the number of instances, minus the two with which each instance only watches the server.
 
 If the lower limit is above the upper one, no pool size helps. Then the operation has to get quicker, or the server larger.
 
@@ -56,8 +56,8 @@ A mongod that is started without a file runs, and that is the trouble with it. W
 |---|---|
 | `security.authorization`, `security.keyFile` | everybody who reaches the port may do everything |
 | `net.bindIp` | only localhost, which is safe. `0.0.0.0` and `bindIpAll` mean every address the machine has |
-| `storage.wiredTiger.engineConfig.cacheSizeGB` | half of the memory above 1 GB. In a container mongod may take the wrong memory for its own |
-| `net.maxIncomingConnections` | as many as the operating system lets it open |
+| `storage.wiredTiger.engineConfig.cacheSizeGB` | half of the memory above 1 GB, and at least 256 MB. That is a good value, and more is rarely better. In a container mongod may take the wrong memory for its own, so say it |
+| `net.maxIncomingConnections` | 40% of the files that the operating system lets it open. If you ask for more than that, mongod ignores your number |
 | `systemLog.logRotate: reopen` | when it is told to rotate, mongod renames its log itself, which is what `logrotate` does, too |
 
 The cache is not all that mongod needs. Connections, sorts, aggregations, and index builds take their memory beside it, and the operating system wants to keep files in memory, too. A mongod that grows beyond its container's limit is killed, and on a bad day that is the primary at 20:00.
@@ -76,7 +76,7 @@ db.adminCommand({ getLog: "startupWarnings" }).log.map(l => JSON.parse(l).msg)
 |---|---|
 | XFS for the data | WiredTiger has had trouble with EXT4 |
 | at least 64,000 open files (`ulimit -n`) | every connection and every collection's file is one |
-| transparent huge pages **on** for MongoDB 8.0 and later | its memory allocator is made for them. Until 7.0 the advice was the opposite, and most articles still say so |
+| transparent huge pages **on** for MongoDB 8.0 and later, on x86 and ARM | its memory allocator is made for them. Until 7.0 the advice was the opposite, and most articles still say so. Three more settings belong to it, see the page on the memory allocator |
 | `vm.swappiness` at 1 | a database that is swapped out is slower than one that is off |
 | NUMA interleaved | otherwise one half of the memory is full while the other is empty |
 | clocks in step (NTP) | logs, elections, and you compare times |

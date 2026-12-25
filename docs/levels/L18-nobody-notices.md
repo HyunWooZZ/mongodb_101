@@ -44,6 +44,8 @@ Be careful whom you ask. The members tell each other how they are every 2 second
 
 And a script that waits needs an end: what does it do if the state never comes? Going on is the worst answer.
 
+Two things come before the first machine: look up whether your programs' drivers know the new version, and do the whole upgrade once on a staging system, with your programs running.
+
 ### 4. Programs and data formats
 
 A new version brings new data formats, and the old version cannot read them. So MongoDB separates the two steps. The **feature compatibility version** (FCV) says which formats may be used, and it stays where it is when you install a new program.
@@ -52,9 +54,11 @@ A new version brings new data formats, and the old version cannot read them. So 
 |---|---|---|
 | 8.0 and 9.0 mixed | 8.0 | yes, machine by machine |
 | 9.0 everywhere | 8.0 | yes, machine by machine |
-| 9.0 everywhere | 9.0 | no: mongod 8.0 refuses to start with this data |
+| 9.0 everywhere | 9.0 | not directly: mongod 8.0 refuses to start with this data. First everything that only 9.0 knows has to be removed, and the FCV set back |
 
 Run the new program with the old formats for a while, until you no longer want to go back. Then raise the FCV: `db.adminCommand({ setFeatureCompatibilityVersion: "9.0", confirm: true })`. Only one major version at a time: a replica set on 7.0 has to become 8.0 first, FCV included.
+
+The way back is a promise of these two versions, not of every pair. Read the downgrade page of your version before you count on it.
 
 ### 5. Who does the work
 

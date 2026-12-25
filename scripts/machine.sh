@@ -23,6 +23,10 @@
 #
 # Machine n listens on port FLEET_PORT + n. Its directory /machines/<n> holds
 # mongod.conf, which you may edit, data/, and mongod.log.
+#
+# Lab only: nobody has to log in, and the members are called localhost,
+# because all of them are on one computer. At work every member has a login
+# (L15, L21) and a name of its own that all the others can resolve.
 set -euo pipefail
 
 FLEET=/machines

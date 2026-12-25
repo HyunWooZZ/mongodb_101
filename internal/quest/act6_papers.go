@@ -79,7 +79,7 @@ read -r set cache max < <(mongosh --quiet "mongodb://lab:lab@127.0.0.1:$P/?authS
   const s = db.serverStatus();
   print([(s.repl || {}).setName || "none", Math.round(s.wiredTiger.cache["maximum bytes configured"] / 1048576), s.connections.current + s.connections.available].join(" "))' | tail -1)
 [ "$set" = shop ]; point $? "it can join the replica set shop" "its replica set is: ${set:-unknown}"
-[ "${cache:-0}" -ge 256 ] 2>/dev/null && [ "$cache" -le 512 ]; point $? "its cache leaves half of its 1 GB for everything else" "the cache may grow to ${cache:-?} MB"
+[ "${cache:-0}" -ge 256 ] 2>/dev/null && [ "$cache" -le 512 ]; point $? "its cache fits a machine of 2 GB, 0.5 GB at most" "the cache may grow to ${cache:-?} MB"
 [ "${max:-0}" -ge 1 ] 2>/dev/null && [ "$max" -le 500 ]; point $? "it takes at most 500 connections" "it takes ${max:-?}"
 
 # What logrotate does: move the file away, and send a signal.

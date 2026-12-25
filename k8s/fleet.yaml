@@ -20,7 +20,7 @@ spec:
     spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
-      terminationGracePeriodSeconds: 5
+      terminationGracePeriodSeconds: 5 # lab only: the data is thrown away
       # The program of the version to upgrade from.
       initContainers:
         - name: mongodb-8

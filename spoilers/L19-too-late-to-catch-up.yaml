@@ -8,6 +8,8 @@ L19-2:
     72 hours at 50 MB are 3,600 MB, and a little more because the studio grows. The two healthy
     members get it at once with replSetResizeOplog. Machine 2 is wiped and starts from nothing. It
     takes the size from its file, so the file has to be right, on every machine: the next one that
-    is wiped would otherwise come back with 8 MB. The script looks at the state of machine 2 before
-    it wipes it. On a tired Monday that check is worth more than the rest. A minimum time
+    is wiped would otherwise come back with 8 MB. Before it wipes anything, the
+    script makes sure of two things: the other two are healthy, and neither of them has what machine
+    2 needs next. RECOVERING alone would not prove that. On a tired Monday these checks are worth
+    more than the rest. A minimum time
     (oplogMinRetentionHours) is as good an answer, if somebody watches the disk.

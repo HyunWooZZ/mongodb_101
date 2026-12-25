@@ -20,6 +20,9 @@ type clients struct {
 	Timeout time.Duration
 	// AskAgain is how long a client waits for an answer.
 	AskAgain time.Duration
+	// Early is how many of the first requests are over, repetitions
+	// included, before the others begin.
+	Early int
 
 	// Mails counts the mails the program sent, by ID (studio.Mail).
 	Mails map[string]int
@@ -155,6 +158,18 @@ func (c *clients) due(now time.Time, started int) (lines [][]byte, open int) {
 	return lines, open
 }
 
+// over reports whether nobody waits for one of the first n requests any more.
+func (c *clients) over(n int) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, id := range c.order[:min(n, len(c.order))] {
+		if c.reqs[id].open() {
+			return false
+		}
+	}
+	return true
+}
+
 // Play sends everything to svc's instances 0 to n-1 and returns how many
 // requests were still open when the time was up.
 func (c *clients) Play(ctx context.Context, svc *service, n int) (open int) {
@@ -170,10 +185,19 @@ func (c *clients) Play(ctx context.Context, svc *service, n int) (open int) {
 	tick := time.NewTicker(10 * time.Millisecond)
 	defer tick.Stop()
 	turn := 0
+	crowd := start // when the requests after the early ones began
+	early := c.Early
 	for {
 		now := time.Now()
+		if early > 0 && c.over(early) {
+			early, crowd = 0, now
+		}
+		started := c.Early + int(c.Rate*now.Sub(crowd).Seconds()) + 1
+		if early > 0 {
+			started = early
+		}
 		var lines [][]byte
-		lines, open = c.due(now, int(c.Rate*now.Sub(start).Seconds())+1)
+		lines, open = c.due(now, started)
 		if open == 0 || now.Sub(start) > c.Timeout || ctx.Err() != nil {
 			return open
 		}

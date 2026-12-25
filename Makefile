@@ -4,7 +4,10 @@ K3D_VERSION := v5.9.0
 
 ## tools: install k3d if missing, and mongosh and machine, which run inside the lab
 tools:
-	@command -v k3d >/dev/null || curl -sSfL https://raw.githubusercontent.com/k3d-io/k3d/$(K3D_VERSION)/install.sh | TAG=$(K3D_VERSION) bash
+	@for i in 1 2 3 4; do \
+		command -v k3d >/dev/null && break; [ $$i = 1 ] || sleep 5; \
+		curl --retry 3 --retry-all-errors -sSfL https://raw.githubusercontent.com/k3d-io/k3d/$(K3D_VERSION)/install.sh | TAG=$(K3D_VERSION) bash; \
+	done; command -v k3d >/dev/null || { echo "k3d could not be installed: is GitHub reachable? Try again" >&2; exit 1; }
 	@mkdir -p bin && cp scripts/mongosh.sh bin/mongosh && cp scripts/machine-remote.sh bin/machine && chmod +x bin/mongosh bin/machine
 
 ## up: create the k3s cluster and start the replica set

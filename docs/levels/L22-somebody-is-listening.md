@@ -12,7 +12,7 @@ The auditors plug a laptop into the office network, wait for ten minutes, and pu
 
 ### 1. What a listener sees
 
-Users and roles (L15) decide who may ask. They do nothing for an answer that is on its way: it travels as plain text, and every machine on the way can read it. The password itself is not in it, because the login proves it without sending it. Everything after the login is.
+Users and roles (L15) decide who may ask. They do nothing for an answer that is on its way: it travels as plain text, and every machine on the way can read it. A login does not show the password: it proves it without sending it. But everything after the login can be read, and that includes `db.createUser()` and a changed password, which are sent as they are. So create users over TLS, and change the passwords from before when you have it.
 
 ### 2. Certificates
 
@@ -23,7 +23,7 @@ TLS does two things, and people forget the second:
 
 Without the second, you have a private talk with whoever answered. `allowInvalidCertificates` and `allowInvalidHostnames` switch the check off. They make errors go away, and with them the reason for the whole thing.
 
-The members of a replica set are each other's clients. Each one needs a certificate that is good for both roles (`serverAuth` and `clientAuth`), and the CA's certificate to check the others. If a mongod has a `CAFile`, it wants to see a certificate from every client, too, unless `allowConnectionsWithoutCertificates` is set.
+The members of a replica set are each other's clients. Each one needs a certificate that is good for both roles (`serverAuth` and `clientAuth`), and the CA's certificate to check the others. Public authorities have begun to sign only for servers, so the members' certificates usually come from a CA of your own. If a mongod has a `CAFile`, it wants to see a certificate from every client, too, unless `allowConnectionsWithoutCertificates` is set.
 
 ### 3. Four modes
 
@@ -36,7 +36,7 @@ The members of a replica set are each other's clients. Each one needs a certific
 | `preferTLS` | yes | yes | TLS |
 | `requireTLS` | no | yes | TLS |
 
-Two members can talk if one side's way of talking is accepted by the other. Look at the table: `disabled` and `requireTLS` cannot, in either direction. A replica set in which one half understands only plain text and the other half only TLS falls apart in the middle of the change, and none of the settings is wrong.
+Members call each other, in both directions. So two of them get along only if **each** one accepts how the other talks. Look at the table: `disabled` and `requireTLS` do not, and `allowTLS` and `requireTLS` do not either, because the first still calls in plain text. A replica set in which one half understands only plain text and the other half only TLS falls apart in the middle of the change, and none of the settings is wrong.
 
 So go by neighbours, and let everybody arrive before anybody goes on. The clients are part of everybody.
 
@@ -99,7 +99,7 @@ Write what you saw under **L22-1 Observation**, then run `quest check L22-1`.
 
 ### 🔵 L22-2 Change the locks, keep the door open
 
-The shop is a client, too. `machine clients tls` gives it its new settings and returns when it uses them. In real life that is a deployment of every program that talks to this database, and finding them all is most of the work. `db.serverStatus().transportSecurity` counts the connections by TLS version.
+The shop is a client, too. `machine clients tls` gives it its new settings and returns when it uses them. In real life that is a deployment of every program that talks to this database, and finding them all is most of the work. `db.serverStatus().transportSecurity` counts the TLS connections by version. It does not count plain ones: compare how it grows with how `connections.totalCreated` grows. If the second is faster, somebody has been forgotten.
 
 ## What changed since the book
 

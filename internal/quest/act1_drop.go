@@ -81,9 +81,13 @@ func (d *dropRun) Play(ctx context.Context, r *Runner, q *Quest, dir string) (ma
 	if err != nil {
 		return nil, err
 	}
+	// The first ones ask twice before the crowd arrives, while there is plenty
+	// left. In the crowd all items can be gone before anybody has asked again,
+	// and a program that gives them two would pass now and then.
+	c.Early = 10
 	for i := range d.Players {
 		id := playerID(i)
-		if err := c.Add(id, map[string]any{"dropId": dropID, "playerId": id}, i%d.AskTwiceEvery == 0); err != nil {
+		if err := c.Add(id, map[string]any{"dropId": dropID, "playerId": id}, i < c.Early || i%d.AskTwiceEvery == 0); err != nil {
 			return nil, err
 		}
 	}

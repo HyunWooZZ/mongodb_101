@@ -40,7 +40,17 @@ That is right, and tonight it is in your way. No program can decide which of the
 - **Payments may be lost, confirmed ones too.** `w: "majority"` promises that two of three members have a payment. If those two were machines 0 and 1, it is gone. In the quest machine 2 had caught up. On your night, compare with what the bank says.
 - **There may be two truths.** If the others live after all, and cannot hear machine 2, they still have a majority of the old configuration, and a primary. Make sure that they are off, and stay off, before you force anything.
 
-If the others come back and reach machine 2, they see a configuration with a much higher version that does not contain them, and step aside. What only they knew does not come with them.
+So, before the command:
+
+1. Somebody has **seen** that the others are off. A primary that still answers anywhere means: no force.
+2. Make a copy of the survivor, at least a snapshot of its disk. It is the only one.
+3. Save the old configuration (`rs.conf()`).
+4. A person starts it. Force has no place in a script that starts by itself.
+5. Look at the survivor's own entry. If it was the far-away member with `priority: 0`, nobody in the new set could become primary, and the command is refused.
+
+If the others come back and reach machine 2, they see a configuration with a much higher version that does not contain them, and step aside. What only they knew does not come with them. Shut them down all the same, as soon as you can.
+
+And the programs still have the lost machines in their connection strings. As long as one address is right they find the others, but nobody should have to rely on that.
 
 ### 4. New members
 
@@ -59,7 +69,7 @@ a majority is 2 of 3: machine 2 has the payment, and nobody else can confirm it
 |---|---|---|
 | `priority: 0` | never becomes primary | a machine that is far away or slow |
 | `hidden: true` (with `priority: 0`) | clients do not see it | reports, backups |
-| `secondaryDelaySecs` (hidden, `priority: 0`) | stays behind on purpose | mistakes (L16) |
+| `secondaryDelaySecs` (hidden, `priority: 0`, `votes: 0`) | stays behind on purpose. With a vote, a majority might have to wait for it | mistakes (L16) |
 | `votes: 0` | copies and does not vote | more than seven members |
 | an arbiter | votes and has no data | hardly ever, see below |
 

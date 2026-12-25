@@ -28,6 +28,9 @@ func TestClientsAskAgain(t *testing.T) {
 		}
 	}
 	want("two have started", now, 2, 2, 4)
+	if c.over(1) {
+		t.Error("a request without an answer is over")
+	}
 	want("the others start", now, 4, 2, 4)
 	want("nobody waited long enough", now.Add(time.Millisecond), 4, 0, 4)
 
@@ -42,4 +45,7 @@ func TestClientsAskAgain(t *testing.T) {
 		t.Errorf("a changed answer: %+v", r)
 	}
 	want("after a second without an answer", now.Add(2*time.Second), 4, 2, 2)
+	if !c.over(1) || c.over(2) {
+		t.Error("the first request is over, and the second is not")
+	}
 }
