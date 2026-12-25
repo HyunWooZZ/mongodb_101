@@ -81,7 +81,7 @@ An answer has three outcomes: acknowledged, refused, or unknown. A write whose c
 
 ## 6. Continuous integration
 
-CI is where levels are verified. A fast job (Go, Java, scripts) runs first. Then one job per affected act starts the lab once and plays that act's levels in it. `scripts/ci-levels.sh` decides which levels a change can affect. Reference solutions live on the `solutions` branch. A pull request merges only when the levels it affects have been played and passed.
+CI is where levels are verified. A fast job (Go, Java, scripts) runs first. Then one job per affected act starts the lab once and plays that act's levels in it, and runs the commands of their guides as a learner would type them. `scripts/ci-levels.sh` decides which levels a change can affect. Reference solutions live on the `solutions` branch. A pull request merges only when the levels it affects have been played and passed.
 
 ## 7. Decisions
 

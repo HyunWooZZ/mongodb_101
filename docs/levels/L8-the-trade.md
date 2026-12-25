@@ -104,9 +104,9 @@ s.startTransaction()
 t.updateOne({ _id: "ann" }, { $inc: { gems: -5 } })      // read the error
 
 // In shell 1
-s.commitTransaction()
+s.commitTransaction()      // says nothing if it worked
 
-// In shell 2: can this transaction go on? Start over if it cannot.
+// In shell 2: can this transaction go on? Read the error.
 t.updateOne({ _id: "bob" }, { $inc: { gems: 5 } })
 s.abortTransaction()
 db.purses.find()

@@ -70,13 +70,13 @@ db.demo.insertMany([...Array(20000).keys()].map(i => (
   { guildId: i % 10 < 7 ? "guild-world" : "guild-" + i % 300, playerId: "p" + i % 5000, note: "x".repeat(200) })))
 
 // What does each shard hold?
-hold = ns => db.getSiblingDB("admin").aggregate([{ $shardedDataDistribution: {} }, { $match: { ns } }])
-  .toArray()[0].shards.map(s => ({ shard: s.shardName, documents: s.numOwnedDocuments }))
+hold = ns => db.getSiblingDB("admin").aggregate([{ $shardedDataDistribution: {} }, { $match: { ns } }]).
+  toArray()[0].shards.map(s => ({ shard: s.shardName, documents: s.numOwnedDocuments }))
 hold("studio.demo")
 
 // Which ranges are there? Wait half a minute, and look again.
-db.getSiblingDB("config").chunks.find({ uuid: db.getSiblingDB("config").collections.findOne({ _id: "studio.demo" }).uuid })
-  .map(c => ({ from: c.min.guildId, to: c.max.guildId, shard: c.shard, jumbo: c.jumbo }))
+db.getSiblingDB("config").chunks.find({ uuid: db.getSiblingDB("config").collections.findOne({ _id: "studio.demo" }).uuid }).
+  map(c => ({ from: c.min.guildId, to: c.max.guildId, shard: c.shard, jumbo: c.jumbo }))
 db.demo.drop()
 ```
 

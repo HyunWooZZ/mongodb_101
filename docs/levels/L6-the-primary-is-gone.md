@@ -102,8 +102,8 @@ mongosh "mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=s
 rs.status().members.map(m => ({ name: m.name, state: m.stateStr, optime: m.optimeDate }))
 
 // Write one document, then find its entry in the oplog
-db.getSiblingDB("studio").hello.insertOne({ from: "me" })
-db.getSiblingDB("local").oplog.rs.find({ ns: "studio.hello" }).sort({ $natural: -1 }).limit(1)
+db.getSiblingDB("studio").greetings.insertOne({ from: "me" })
+db.getSiblingDB("local").oplog.rs.find({ ns: "studio.greetings" }).sort({ $natural: -1 }).limit(1)
 
 // Ask the primary to step down, and see who takes over
 rs.stepDown(30)

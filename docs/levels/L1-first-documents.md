@@ -61,7 +61,7 @@ mongosh "mongodb://localhost:27017,localhost:27018,localhost:27019/studio?replic
 ```javascript
 db.pets.insertOne({ name: "Biscuit", kind: "fox", born: new Date() })
 db.pets.insertOne({ _id: "rex", name: "Rex", kind: "wolf", toys: ["ball", "bone"] })
-db.pets.insertOne({ _id: "rex", name: "Rex the Second" })
+db.pets.insertOne({ _id: "rex", name: "Rex the Second" })    // read the error
 
 db.pets.find({ kind: "fox" })
 db.pets.find({ toys: "ball" })          // looks inside the array
