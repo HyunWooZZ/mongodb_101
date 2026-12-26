@@ -5,8 +5,10 @@
 // findByName returns the players whose name looks like what was typed, the
 // best five first.
 function findByName(typed) {
+  // What a player types is text, not a pattern: "(" must not be an error.
+  const text = typed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return [
-    { $match: { name: { $regex: "^" + typed, $options: "i" } } },
+    { $match: { name: { $regex: "^" + text, $options: "i" } } },
     { $limit: 5 },
   ];
 }

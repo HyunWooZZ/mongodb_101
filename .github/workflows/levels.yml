@@ -156,6 +156,12 @@ jobs:
             mongosh "mongodb://localhost:30017,localhost:30018,localhost:30019/studio?replicaSet=fleet" --quiet \
               --eval 'print("fleet:", rs.status().members.length, "members, oplog of", db.getReplicationInfo().configuredLogSizeMB, "MB")' </dev/null
           fi
+      - name: Stop what only some levels need
+        run: |
+          make stop
+          left=$(kubectl -n mongo get deployments -o name)
+          [ -z "$left" ] || { echo "::error::still there: $left"; exit 1; }
+          scripts/cluster.sh status
       - name: Lab state on failure
         if: failure()
         run: |

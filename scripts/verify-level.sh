@@ -14,6 +14,9 @@
 # solutions/<level>/<variant>/ whose files are copied over levels/<level>/.
 # If the variant has a setup.sh, it runs first (for quests solved with
 # commands, such as creating or fixing a topic) and is not copied.
+#
+# It puts variants into levels/ and takes them out again, also when it is
+# interrupted. So it does not start while levels/ has changes of yours.
 set -euo pipefail
 
 LEVEL="$1"
@@ -43,6 +46,14 @@ if [[ $want_runs -eq 0 ]]; then
   echo "::error::$LEVEL has no expectations for quests '$QUESTS' and variants '$VARIANTS'"
   exit 1
 fi
+
+if [[ -n "$(git status --porcelain --untracked-files=no -- levels)" ]]; then
+  echo "levels/ has changes that are not committed, and this script would overwrite them:" >&2
+  git status --short --untracked-files=no -- levels >&2
+  echo "Commit them, or put them aside with: git stash push -- levels" >&2
+  exit 1
+fi
+trap 'git checkout -q -- levels' EXIT
 
 failures=0
 ran=0
@@ -91,7 +102,6 @@ while read -r variant quest want <&3; do
   fi
 done 3< <(expectations)
 
-git checkout -q -- levels
 if [[ $ran -ne $want_runs ]]; then
   echo "::error::ran $ran of $want_runs expectations"
   exit 1

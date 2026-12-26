@@ -7,6 +7,10 @@
 #   scripts/cluster.sh start <component>
 #                              start a component that only some levels need
 #                              (they list it under `needs:` in level.yaml)
+#   scripts/cluster.sh stop [component]
+#                              stop it again, or all of them, and free their
+#                              memory. Their data goes with them; the next
+#                              `quest check` starts what it needs
 #
 # Linux only (Codespaces, GitHub Actions). On a Mac, scripts/dev-lab.sh runs a
 # replica set in Docker for work on Mongo Quest itself.
@@ -103,13 +107,31 @@ start() {
   esac
 }
 
+# stop removes one optional component, or all of them, and waits until it is
+# gone. The replica set stays.
+stop() {
+  local c components=(sharded search fleet)
+  case "${1:-}" in
+    '') ;;
+    sharded | search | fleet) components=("$1") ;;
+    *)
+      echo "unknown component '$1' (known: sharded, search, fleet)" >&2
+      return 2
+      ;;
+  esac
+  for c in "${components[@]}"; do
+    kubectl -n "$NS" delete -f "$ROOT/k8s/$c.yaml" --ignore-not-found --cascade=foreground --timeout=120s
+  done
+}
+
 case "${1:-}" in
   up) up ;;
   down) k3d cluster delete "$CLUSTER" ;;
   status) status ;;
   start) start "${2:-}" ;;
+  stop) stop "${2:-}" ;;
   *)
-    echo "usage: scripts/cluster.sh up | down | status | start <component>" >&2
+    echo "usage: scripts/cluster.sh up | down | status | start <component> | stop [component]" >&2
     exit 2
     ;;
 esac
