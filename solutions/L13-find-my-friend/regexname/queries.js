@@ -1,6 +1,7 @@
 function findByName(typed) {
+  const text = typed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return [
-    { $match: { name: { $regex: "^" + typed, $options: "i" } } },
+    { $match: { name: { $regex: "^" + text, $options: "i" } } },
     { $limit: 5 },
   ];
 }

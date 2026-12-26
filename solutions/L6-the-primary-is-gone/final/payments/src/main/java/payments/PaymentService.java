@@ -17,14 +17,17 @@
 // one document in studio.payments with its paymentId.
 package payments;
 
+import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Updates.combine;
+import static com.mongodb.client.model.Updates.setOnInsert;
+
 import com.mongodb.ConnectionString;
-import com.mongodb.ErrorCategory;
 import com.mongodb.MongoClientSettings;
-import com.mongodb.MongoWriteException;
 import com.mongodb.WriteConcern;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
+import com.mongodb.client.model.UpdateOptions;
 import java.util.concurrent.TimeUnit;
 import org.bson.Document;
 import studio.Flags;
@@ -56,19 +59,23 @@ public class PaymentService {
 
     // store saves one payment. Answering OK is a promise to the game server.
     static Answer store(MongoCollection<Document> payments, Document payment) {
-        // The payment ID as _id: a payment can exist only once.
-        Document document = new Document("_id", payment.getString("paymentId")).append("paymentId", payment.getString("paymentId"))
-                .append("playerId", payment.getString("playerId"))
-                .append("itemId", payment.getString("itemId"))
-                .append("amount", payment.get("amount"));
-        try {
-            payments.insertOne(document);
-        } catch (MongoWriteException e) {
-            // Already stored: the game server did not hear our first answer.
-            if (e.getError().getCategory() != ErrorCategory.DUPLICATE_KEY) {
-                throw e;
-            }
-        }
+        // The payment ID as _id: a payment can exist only once. When the game
+        // server did not hear our first answer, it is there already, and
+        // nothing changes.
+        //
+        // Not insertOne: asked again, it fails with "duplicate key", and the
+        // driver does not say when the 10 seconds were over before a majority
+        // had the payment. This waits for the majority in both cases, and
+        // throws when it gives up.
+        String paymentId = payment.getString("paymentId");
+        payments.updateOne(
+                eq("_id", paymentId),
+                combine(
+                        setOnInsert("paymentId", paymentId),
+                        setOnInsert("playerId", payment.getString("playerId")),
+                        setOnInsert("itemId", payment.getString("itemId")),
+                        setOnInsert("amount", payment.get("amount"))),
+                new UpdateOptions().upsert(true));
         return Answer.OK;
     }
 }
