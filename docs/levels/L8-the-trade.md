@@ -1,8 +1,8 @@
 # L8 · The Trade
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 8 "Transactions"<br>
-> 🎯 Quests: L8-1 🟢 · L8-2 🔵 · L8-3 💀 · L8-4 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L8-1](../quests/L8-1.md) 🟢 · [L8-2](../quests/L8-2.md) 🔵 · [L8-3](../quests/L8-3.md) 💀 · [L8-4](../quests/L8-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -14,11 +14,12 @@ Players pay each other in gems. The economy team counts all gems every night, an
 
 A write to one document is atomic. A trade changes two:
 
-```
-payer    1000 ── −40 ──▶ 960
-                              ✗ the program dies here: 40 gems are gone
-receiver 1000 ── +40 ──▶ 1040
-```
+![A payer and a receiver in two cases. With two single writes, a crash in between loses 40 gems; in a transaction the first write is undone.](../figures/l8-halfway.svg)
+
+1. The first write takes 40 gems from the payer.
+2. The program dies before the second write. The payer has 960, the receiver 1000.
+3. In a transaction the first write is made too, but nobody else sees it.
+4. The program dies at the same place. The server undoes what was not committed.
 
 A **transaction** puts several operations into one: all of them happen, or none. Until the commit nobody else sees any of it. All reads in it see the data as of one moment, its **snapshot**.
 
@@ -26,15 +27,12 @@ If the data fits into one document, you do not need any of this. That is still t
 
 ### 2. When transactions collide
 
-```
-time    trade A                      wallet p1            trade B
- │      start                        1000                 start
- │      p1: −40  ───────────────────▶ (A holds it)
- │                                       ✗ ◀───────────── p1: −25    WriteConflict
- │      commit  ────────────────────▶ 960
- │                                                        start again
- ▼                                    935 ◀────────────── p1: −25, commit
-```
+![A timeline of two trades and one wallet. While trade A holds the wallet, trade B gets a WriteConflict; it starts again after A has committed.](../figures/l8-conflict.svg)
+
+1. Trade A writes the wallet first and holds it until its end.
+2. Trade B wants to write the same wallet. It gets a `WriteConflict` at once and is aborted.
+3. A commits: the wallet has 960.
+4. B starts again from the beginning, reads 960, and leaves 935.
 
 The first transaction to write a document wins. The second gets a `WriteConflict` at once and is aborted. That is not a failure of your program. It is the normal way to put two changes in order, and the answer to it is to **run the whole transaction again**, reads included.
 
@@ -44,12 +42,13 @@ A program that **crashes** cannot commit or abort. Its transaction stays open on
 
 `withTransaction(callback)` does that for you: it starts the transaction, runs your callback, commits, and starts over when the error says that trying again makes sense.
 
-```
-withTransaction
-  run 1   read, write, ✗ WriteConflict     database: undone
-  run 2   read, write, ✗ WriteConflict     database: undone
-  run 3   read, write, commit ✓            this one counts
-```
+![A timeline of a callback that runs twice. The database undoes the first run, but what the callback did outside the database stays.](../figures/l8-retry.svg)
+
+1. `withTransaction` runs your callback.
+2. A conflict: the database undoes everything the run has written.
+3. What the callback did elsewhere, such as in a variable or with a mail, stays.
+4. The callback runs again, from its first line.
+5. This run is committed. It is the one that counts.
 
 The database undoes the runs that failed. It cannot undo anything else your callback did.
 
@@ -61,13 +60,13 @@ To recognize a trade that has been done, something has to remember it, and that 
 
 ### 5. Did it commit?
 
-```
-your program                        primary
-     │ commit ─────────────────────▶ │ committed
-     │         ✗◀──────────── done ──│ ✗ crash
-     │
-     │ committed, or not?
-```
+![A timeline of a program and a primary. The commit arrives but its answer is lost, so the program sends the commit again and hears that it is done.](../figures/l8-commit.svg)
+
+1. Your program sends the commit.
+2. The primary commits.
+3. It dies before the answer arrives. Your program cannot tell whether the trade counts.
+4. Your program sends the same commit again.
+5. The transaction is committed already, so nothing happens twice.
 
 When the connection breaks during the commit, the driver labels the error `UnknownTransactionCommitResult`. Sending the commit again is safe, because a transaction commits at most once. Starting the transaction again is not the same thing.
 
@@ -120,6 +119,8 @@ Write what you saw under **L8-1 Observation**, then run `quest check L8-1`.
 - **A limit on open transactions**: since MongoDB 9.0 the server refuses new ones when 10,000 are open (`maxConcurrentMultiDocumentTransactions`). If you ever reach it, look for transactions that stay open too long.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **One document** for both sides, such as a shared chest of two players, needs no transaction. Ask first whether the data belongs together.
 - **A list of movements** instead of balances: every trade is one document with payer, receiver, and amount, and a balance is a sum. One insert is atomic by itself. Reading a balance costs more, and "has enough gems" becomes the hard part.

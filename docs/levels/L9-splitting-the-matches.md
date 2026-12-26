@@ -1,8 +1,8 @@
 # L9 · Splitting the Matches
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapters 14 to 16 on sharding and shard keys<br>
-> 🎯 Quests: L9-1 🟢 · L9-2 🔵 · L9-3 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L9-1](../quests/L9-1.md) 🟢 · [L9-2](../quests/L9-2.md) 🔵 · [L9-3](../quests/L9-3.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -35,15 +35,21 @@ So the key decides two things for good: **where a new document goes**, and **wha
 | Few values | region, mode, yes or no | there cannot be more ranges than values |
 | One common value | the world guild, a bot | all its documents must stay together |
 
-```
-key: startedAt          … 17:00 │ 17:01 … 17:59 │ 18:00 … now →
-                        shard B │    shard A    │   shard B
-                                                    ▲ every new match
-```
+![Where new matches go with two shard keys. With the start time as key they all go to the shard with the last range; with the player as key each shard gets half.](../figures/l9-growing.svg)
+
+1. With the start time as key, shard A has a stretch of the past. No new match belongs there.
+2. Shard B has the last range, "from 18:00 to now". Every new match belongs there.
+3. With the player as key, a new match can belong anywhere.
+4. So both shards share the work.
 
 ### 3. Where a query goes
 
 If a query contains the shard key, or its first fields, the mongos asks only the shard that has it: a **targeted** query. Otherwise it has to ask all of them and put the answers together: **scatter and gather**.
+
+![A query with the shard key reaches one shard, the other stays idle. A query without it makes both shards work.](../figures/l9-targeted.svg)
+
+1. The query names the player, which is the shard key. The mongos knows which shard has that range.
+2. The query names only the region. Every shard has to look, and the mongos puts the answers together.
 
 A scattered query is not wrong. But every shard works on every one of them, so adding shards does not make room for more. A nightly report may scatter. The page that players open most should not.
 
@@ -99,6 +105,8 @@ db.matches.find({ playerId: "p0000042" }).explain().queryPlanner.winningPlan.sha
 - **`moveCollection`** (8.0) moves a whole unsharded collection to another shard. Often that is all you need.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **A larger machine** is simpler than a cluster, until there is none, or until one machine is too much to lose.
 - **Separate clusters by region** (or zones in one cluster) keep players' data near them, and in their country if the law asks for it.

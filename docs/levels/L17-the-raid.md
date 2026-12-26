@@ -1,8 +1,8 @@
 # L17 · The Raid
 
 > 📖 No new chapter. Your own code and notes are the book tonight.<br>
-> 🎯 Quests: L17-1 💀 · L17-2 💀 · L17-3 💀 · L17-4 💀 · L17-5 🗺️<br>
-> ▶️ `quest show` is the page to work from.
+> 🎯 Quests: [L17-1](../quests/L17-1.md) 💀 · [L17-2](../quests/L17-2.md) 💀 · [L17-3](../quests/L17-3.md) 💀 · [L17-4](../quests/L17-4.md) 💀 · [L17-5](../quests/L17-5.md) 🗺️<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -42,6 +42,8 @@ After a night like this, a good team writes down what happened, for those who we
 A **decision record** does the same for a choice: the situation, what you decided, what else you considered, and what would make you decide differently. The last part is the one that is worth most later.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **Chaos engineering** is this level as a habit: break something on purpose, in daylight, with everybody watching, before it breaks by itself at night.
 - **Fewer moving parts** beat better safeguards. Before you make two systems agree in a crash, ask whether one of them could do the job.

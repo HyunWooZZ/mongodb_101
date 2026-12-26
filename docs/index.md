@@ -20,7 +20,7 @@ quest status     # levels and progress
 quest show       # what to do now
 ```
 
-`quest show` is the page to work from. It says what to read, what to predict, where your code goes, and what passes, and it links to the part of these guides you need. Then run `quest check <quest>`. All commands are in the [README](https://github.com/HyunWooZZ/mongodb_101#commands).
+`quest show` says what counts as passing and what to do, step by step, and links to the quest's web page: the same steps with pictures, commands, and background. Then run `quest check <quest>`. New to SLOs? [How grading works](slo.md). All commands are in the [README](https://github.com/HyunWooZZ/mongodb_101#commands).
 
 !!! tip "Save your Codespaces hours"
     Read the guides here, outside the Codespace, and stop it when you are not running quests.

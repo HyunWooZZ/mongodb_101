@@ -1,8 +1,8 @@
 # L4 · The Endless Backpack
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 9 "Application Design"<br>
-> 🎯 Quests: L4-1 🟢 · L4-2 🔵 · L4-3 🗺️ · L4-4 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L4-1](../quests/L4-1.md) 🟢 · [L4-2](../quests/L4-2.md) 🔵 · [L4-3](../quests/L4-3.md) 🗺️ · [L4-4](../quests/L4-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -38,13 +38,12 @@ Two questions decide most cases: **what is read together?** and **how far can it
 
 You do not have to choose one for all of the data.
 
-```
-subset     player { newest: [ 20 items ], itemCount: 4000 }     +  item, item, item, ...
-           what the screen needs                                   everything
+![Three ways to store 4,000 items: all in the player's document, a subset of 20 in the player's document with the rest beside it, or buckets of 100 items each.](../figures/l4-shapes.svg)
 
-buckets    bucket { playerId, count: 100, items: [ 100 ] }  bucket { ... }  bucket { ... }
-           documents of a limited size, each with many items
-```
+1. Everything in one document: every read and every write moves all of it.
+2. Subset: the player's document holds what the screen needs, with a fixed size.
+3. The rest is stored on its own, one document per item.
+4. Buckets: documents of a limited size, each with many items. The last one is still being filled.
 
 - **Subset**: the part that is read all the time stays with its owner, with a fixed size. The rest is stored on its own.
 - **Buckets**: neighbouring items share a document up to a limit.
@@ -91,6 +90,8 @@ Write what you saw under **L4-1 Observation**, then run `quest check L4-1`.
 Read [Maintain different schema versions](https://www.mongodb.com/docs/manual/data-modeling/design-patterns/data-versioning/schema-versioning/). Then write your plan in `NOTES.md`.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **Buckets** need far fewer documents and index entries than one document per item. They fit data that is read in chunks, such as chat messages or measurements. Time series collections (L12) do it for you.
 - **One document per item with a covering index** reads no document for the screen. Every field the screen shows has to be in the index, and stay there when the screen changes.

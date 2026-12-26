@@ -1,8 +1,8 @@
 # L19 · Too Late to Catch Up
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 11 "Components of a Replica Set" (syncing) and chapter 13 "Administration" (resizing the oplog)<br>
-> 🎯 Quests: L19-1 🟢 · L19-2 🔵 · L19-3 🗺️ · L19-4 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L19-1](../quests/L19-1.md) 🟢 · [L19-2](../quests/L19-2.md) 🔵 · [L19-3](../quests/L19-3.md) 🗺️ · [L19-4](../quests/L19-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -24,11 +24,11 @@ This stretch is the **oplog window**. `rs.printReplicationInfo()` shows it for t
 
 ### 2. Too stale
 
-```
-machine 0's oplog              ├───────────────────────────────▶ now
-machine 2 has     ──────────●
-                            └──── what it needs next is gone
-```
+![Two members come back. One needs an entry that the oplog of machine 0 still has; the other needs one that is gone and stays in RECOVERING.](../figures/l19-stale.svg)
+
+1. Machine 2 was away for a short time. What it needs next is still in the oplog of machine 0.
+2. It was away for longer than the oplog reaches. What it needs next is gone.
+3. It cannot skip the gap, so it stays in `RECOVERING`. A restart changes nothing.
 
 Machine 2 knows exactly what it needs next, and asks every other member for it. If nobody has it any more, there is no way to catch up. Skipping the gap would give a member that looks healthy and is wrong, so it stays in `RECOVERING` and serves nobody. Restarting it changes nothing: what it needs is still gone.
 
@@ -99,6 +99,8 @@ Write what you saw under **L19-1 Observation**, then run `quest check L19-1`.
 - **Initial sync by copying files** (5.2) is quicker than reading every document, and part of the Enterprise edition.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **A generous oplog** costs disk and nothing else. It decides how long a machine may be away, how long a change stream may pause (L11), and how old the last dump may be for a point-in-time restore (L16).
 - **An alarm on the window**: watch the hours that the oplog covers, and wake somebody while a missing member can still catch up.

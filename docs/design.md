@@ -77,7 +77,7 @@ An answer has three outcomes: acknowledged, refused, or unknown. A write whose c
 
 ## 5. Learning flow
 
-`quest show` is the one page to work from: what to read, what to predict, where the `TODO`s are, and what passes. Guides hold ideas and pictures, mostly timelines of who does what when. Hints and reviews live in `spoilers/`, so nobody meets an answer by accident.
+Every quest has a web page ([example](quests/L6-2.md)), and `quest show` prints its short version: what passes, what to do in numbered steps, then the pictures, the commands, and the background. Both are made from `level.yaml`, the starter, and the guide, so they cannot drift from what `quest check` grades. Guides hold ideas and pictures. Where the order of events is the point, a picture has one row per actor and time from left to right; where the point is what is where, it has one row per place or case. Numbers in it are explained by the list below it, and red is where it goes wrong. A picture shows the problem, not a quest's solution. Hints and reviews live in `spoilers/`, so nobody meets an answer by accident.
 
 ## 6. Continuous integration
 

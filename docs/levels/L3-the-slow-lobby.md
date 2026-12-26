@@ -1,8 +1,8 @@
 # L3 · The Slow Lobby
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 5 "Indexes" and chapter 6 "Special Index and Collection Types"<br>
-> 🎯 Quests: L3-1 🟢 · L3-2 🔵 · L3-3 🗺️ · L3-4 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L3-1](../quests/L3-1.md) 🟢 · [L3-2](../quests/L3-2.md) 🔵 · [L3-3](../quests/L3-3.md) 🗺️ · [L3-4](../quests/L3-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -111,6 +111,8 @@ Read about [TTL indexes](https://www.mongodb.com/docs/manual/core/index-ttl/), [
 - **Index builds** no longer have a foreground and a background mode (4.2 and later). They lock the collection only at the start and at the end.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **Equality, sort, range is a guideline.** If the range matches very few entries, putting it before the sort can win: reading and sorting ten entries is cheaper than skipping thousands. Measure with your data.
 - **Fewer indexes or faster queries?** Compare how often each query runs with how often the collection is written. A report that runs once a night may scan.

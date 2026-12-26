@@ -1,8 +1,8 @@
 # L6 · The Primary Is Gone
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapters 10 to 13 on replica sets, and chapter 20 "Durability"<br>
-> 🎯 Quests: L6-1 🟢 · L6-2 🔵 · L6-3 💀 · L6-4 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L6-1](../quests/L6-1.md) 🟢 · [L6-2](../quests/L6-2.md) 🔵 · [L6-3](../quests/L6-3.md) 💀 · [L6-4](../quests/L6-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -12,20 +12,12 @@ The shop writes every payment to MongoDB, and the game server hands out the item
 
 ### 1. One primary, and the oplog
 
-```
-              writes
-                │
-                ▼
-          ┌──────────┐   oplog: insert pay-1, insert pay-2, insert pay-3
-          │ PRIMARY  │
-          └──────────┘
-            ▲      ▲    secondaries ask for new entries and apply them in order
-            │      │
- ┌─────────────┐ ┌─────────────┐
- │ SECONDARY   │ │ SECONDARY   │
- │ has 1, 2, 3 │ │ has 1, 2    │
- └─────────────┘ └─────────────┘
-```
+![A timeline of a primary and two secondaries. The primary writes 1, 2, and 3 to its oplog; the first secondary has copied all three, the second only 1 and 2.](../figures/l6-oplog.svg)
+
+1. Clients write to the primary, and only there.
+2. The primary records each write in its oplog.
+3. A secondary asks for new entries and applies them in the same order.
+4. The other one is a little behind: it does not have 3 yet.
 
 - Only the primary takes writes. It records each one in its **oplog**, a collection of operations.
 - Secondaries **pull**: they read the oplog and apply the entries in the same order. So a secondary is always a little behind.
@@ -33,17 +25,15 @@ The shop writes every payment to MongoDB, and the game server hands out the item
 
 ### 2. An answer can get lost
 
-```
-game server              your service                 MongoDB
-     │ 1. pay-7  ─────────────▶│                         │
-     │                         │ 2. insert ─────────────▶│  stored
-     │                         │◀──────────── 3. done    │
-     │        ✗◀── 4. ok ──────│                         │
-     │                                                   │
-     │ no answer, so it asks again                       │
-     │ 5. pay-7  ─────────────▶│                         │
-     │                         │ 6. insert ─────────────▶│  ???
-```
+![A timeline of a game server, your service, and MongoDB. The payment is stored, the answer gets lost, and the same payment arrives a second time.](../figures/l6-lost-answer.svg)
+
+1. The game server sends payment pay-7.
+2. Your service inserts it.
+3. MongoDB has stored it and says so.
+4. Your service answers, and the answer never arrives.
+5. The game server does not know what happened. It can only ask again.
+6. Your service gets the same payment once more.
+7. What happens now is up to you.
 
 After step 4 the game server does not know whether the payment was stored. It can only ask again. The same happens one step further right: when the connection between your service and MongoDB breaks between 2 and 3, **you** do not know.
 
@@ -67,14 +57,7 @@ A majority must vote for a new primary, and members vote only for a candidate th
 
 ### 4. Rollback
 
-```
-time ──────────────────────────────────────────────────────────▶
-
-member A   PRIMARY  1 2 3 4 5 6 ✗ crash              back as SECONDARY: 1 2 3 7 8
-                          │                                     ▲  4 5 6 are taken out
-member B   sec.     1 2 3 ✗ crash ── back ──── PRIMARY 7 8 ─────┘
-member C   sec.     1 2 3 ✗ crash ── back ──── sec.    7 8
-```
+![A timeline of three members. B and C crash, A takes three writes alone and crashes, B becomes primary without them, and A has to remove them when it returns.](../figures/l6-rollback.svg)
 
 1. B and C crash. A goes on alone with writes 4, 5, and 6.
 2. A crashes, and B and C start again. Nobody who is alive has 4, 5, and 6.
@@ -118,6 +101,8 @@ Write what you saw under **L6-1 Observation**, then run `quest check L6-1`.
 - **Retryable writes are on by default** in drivers made for MongoDB 4.2 and later.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **Why not wait for all three members?** `w: 3` stops the shop whenever one member is down. A majority gives the same safety against elections and survives one failure.
 - **Why not a transaction?** One payment is one document, and a write to one document is atomic already. Transactions are for changes that belong together (L8).

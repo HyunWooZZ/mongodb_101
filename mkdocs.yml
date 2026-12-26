@@ -25,6 +25,16 @@ theme:
         icon: material/weather-sunny
         name: Switch to light mode
 
+extra_css: [assets/pictures.css]
+extra_javascript: [assets/pictures.js]
+
+hooks: [docs/hooks.py]
+
+# The drawing code lives next to the pictures it makes.
+exclude_docs: |
+  *.go
+  *.py
+
 # With --strict, a page missing from nav or a link to a missing heading fails.
 validation:
   nav:
@@ -46,35 +56,145 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - How grading works: slo.md
   - "Act 1: Application developer":
-      - "L1 First Documents": levels/L1-first-documents.md
-      - "L2 The Limited Drop": levels/L2-the-limited-drop.md
-      - "L3 The Slow Lobby": levels/L3-the-slow-lobby.md
-      - "L4 The Endless Backpack": levels/L4-the-endless-backpack.md
-      - "L5 Season Rankings": levels/L5-season-rankings.md
+      - "L1 First Documents":
+          - Guide: levels/L1-first-documents.md
+          - quests/L1-1.md
+          - quests/L1-2.md
+          - quests/L1-3.md
+      - "L2 The Limited Drop":
+          - Guide: levels/L2-the-limited-drop.md
+          - quests/L2-1.md
+          - quests/L2-2.md
+          - quests/L2-3.md
+          - quests/L2-4.md
+      - "L3 The Slow Lobby":
+          - Guide: levels/L3-the-slow-lobby.md
+          - quests/L3-1.md
+          - quests/L3-2.md
+          - quests/L3-3.md
+          - quests/L3-4.md
+      - "L4 The Endless Backpack":
+          - Guide: levels/L4-the-endless-backpack.md
+          - quests/L4-1.md
+          - quests/L4-2.md
+          - quests/L4-3.md
+          - quests/L4-4.md
+      - "L5 Season Rankings":
+          - Guide: levels/L5-season-rankings.md
+          - quests/L5-1.md
+          - quests/L5-2.md
+          - quests/L5-3.md
   - "Act 2: On call for the replica set":
-      - "L6 The Primary Is Gone": levels/L6-the-primary-is-gone.md
-      - "L7 Yesterday's Balance": levels/L7-yesterdays-balance.md
-      - "L8 The Trade": levels/L8-the-trade.md
+      - "L6 The Primary Is Gone":
+          - Guide: levels/L6-the-primary-is-gone.md
+          - quests/L6-1.md
+          - quests/L6-2.md
+          - quests/L6-3.md
+          - quests/L6-4.md
+      - "L7 Yesterday's Balance":
+          - Guide: levels/L7-yesterdays-balance.md
+          - quests/L7-1.md
+          - quests/L7-2.md
+          - quests/L7-3.md
+          - quests/L7-4.md
+      - "L8 The Trade":
+          - Guide: levels/L8-the-trade.md
+          - quests/L8-1.md
+          - quests/L8-2.md
+          - quests/L8-3.md
+          - quests/L8-4.md
   - "Act 3: Outgrowing one replica set":
-      - "L9 Splitting the Matches": levels/L9-splitting-the-matches.md
-      - "L10 The Hot Shard": levels/L10-the-hot-shard.md
+      - "L9 Splitting the Matches":
+          - Guide: levels/L9-splitting-the-matches.md
+          - quests/L9-1.md
+          - quests/L9-2.md
+          - quests/L9-3.md
+      - "L10 The Hot Shard":
+          - Guide: levels/L10-the-hot-shard.md
+          - quests/L10-1.md
+          - quests/L10-2.md
+          - quests/L10-3.md
   - "Act 4: Since the book":
-      - "L11 Follow the Changes": levels/L11-follow-the-changes.md
-      - "L12 A Million Heartbeats": levels/L12-a-million-heartbeats.md
-      - "L13 Find My Friend": levels/L13-find-my-friend.md
+      - "L11 Follow the Changes":
+          - Guide: levels/L11-follow-the-changes.md
+          - quests/L11-1.md
+          - quests/L11-2.md
+          - quests/L11-3.md
+          - quests/L11-4.md
+      - "L12 A Million Heartbeats":
+          - Guide: levels/L12-a-million-heartbeats.md
+          - quests/L12-1.md
+          - quests/L12-2.md
+          - quests/L12-3.md
+          - quests/L12-4.md
+      - "L13 Find My Friend":
+          - Guide: levels/L13-find-my-friend.md
+          - quests/L13-1.md
+          - quests/L13-2.md
+          - quests/L13-3.md
   - "Act 5: Platform owner":
-      - "L14 Who Is Slow?": levels/L14-who-is-slow.md
-      - "L15 Keys to the Studio": levels/L15-keys-to-the-studio.md
-      - "L16 The Dropped Collection": levels/L16-the-dropped-collection.md
+      - "L14 Who Is Slow?":
+          - Guide: levels/L14-who-is-slow.md
+          - quests/L14-1.md
+          - quests/L14-2.md
+          - quests/L14-3.md
+          - quests/L14-4.md
+          - quests/L14-5.md
+      - "L15 Keys to the Studio":
+          - Guide: levels/L15-keys-to-the-studio.md
+          - quests/L15-1.md
+          - quests/L15-2.md
+          - quests/L15-3.md
+          - quests/L15-4.md
+      - "L16 The Dropped Collection":
+          - Guide: levels/L16-the-dropped-collection.md
+          - quests/L16-1.md
+          - quests/L16-2.md
+          - quests/L16-3.md
+          - quests/L16-4.md
   - "Act 6: On call for the cluster":
-      - "L18 Nobody Notices": levels/L18-nobody-notices.md
-      - "L19 Too Late to Catch Up": levels/L19-too-late-to-catch-up.md
-      - "L20 Two of Three Are Gone": levels/L20-two-of-three-are-gone.md
-      - "L21 The Narrow Door": levels/L21-the-narrow-door.md
-      - "L22 Somebody Is Listening": levels/L22-somebody-is-listening.md
+      - "L18 Nobody Notices":
+          - Guide: levels/L18-nobody-notices.md
+          - quests/L18-1.md
+          - quests/L18-2.md
+          - quests/L18-3.md
+          - quests/L18-4.md
+          - quests/L18-5.md
+      - "L19 Too Late to Catch Up":
+          - Guide: levels/L19-too-late-to-catch-up.md
+          - quests/L19-1.md
+          - quests/L19-2.md
+          - quests/L19-3.md
+          - quests/L19-4.md
+      - "L20 Two of Three Are Gone":
+          - Guide: levels/L20-two-of-three-are-gone.md
+          - quests/L20-1.md
+          - quests/L20-2.md
+          - quests/L20-3.md
+          - quests/L20-4.md
+      - "L21 The Narrow Door":
+          - Guide: levels/L21-the-narrow-door.md
+          - quests/L21-1.md
+          - quests/L21-2.md
+          - quests/L21-3.md
+          - quests/L21-4.md
+          - quests/L21-5.md
+      - "L22 Somebody Is Listening":
+          - Guide: levels/L22-somebody-is-listening.md
+          - quests/L22-1.md
+          - quests/L22-2.md
+          - quests/L22-3.md
+          - quests/L22-4.md
   - "Final raid":
-      - "L17 The Raid": levels/L17-the-raid.md
+      - "L17 The Raid":
+          - Guide: levels/L17-the-raid.md
+          - quests/L17-1.md
+          - quests/L17-2.md
+          - quests/L17-3.md
+          - quests/L17-4.md
+          - quests/L17-5.md
   - Level map: curriculum.md
   - Design: design.md
   - 한국어:

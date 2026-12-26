@@ -1,8 +1,8 @@
 # L5 · Season Rankings
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 7 "Introduction to the Aggregation Framework"<br>
-> 🎯 Quests: L5-1 🟢 · L5-2 🔵 · L5-3 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L5-1](../quests/L5-1.md) 🟢 · [L5-2](../quests/L5-2.md) 🔵 · [L5-3](../quests/L5-3.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -30,6 +30,13 @@ Each stage takes the documents of the stage before it and hands on new ones.
 ### 2. Filter first
 
 The first stage reads the collection. If it is a `$match`, it can use an index, just like `find`. Later stages see only what earlier ones let through, so whatever you do not need should leave as early as possible.
+
+![Two pipelines with the same stages. With the filter first, few documents reach the later stages; with the filter last, all of them pass every stage before it.](../figures/l5-pipeline.svg)
+
+1. The filter comes first and can use an index. Few documents leave it.
+2. Every later stage works only on those.
+3. Without a filter at the start, every document is read and unwound, and all of them are grouped.
+4. The filter throws most of the work away when it has been done.
 
 The server moves a `$match` forward by itself where that cannot change the result. In MongoDB 9.0 that works even for a `$match` behind a `$group`, if it asks for the group's key. It cannot help when the filter asks for a value that the pipeline calculates first:
 
@@ -86,6 +93,8 @@ Write what you saw under **L5-1 Observation**, then run `quest check L5-1`.
 - **A limit per operation**: since MongoDB 9.0 one query may use at most 1 GB or 20% of the server's memory, whichever is more. The limit of 100 MB per stage stays as it was; stages that need more write temporary files.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **Update the ranking with every match.** It is always fresh, and reads nothing twice. But each match must count exactly once, and a cancelled match has to be taken back.
 - **An on-demand view with `$merge`** fits when only a few rows change, for example one row per player and day. Then remove rows that are no longer in the source.
