@@ -141,7 +141,7 @@ func TestBrief(t *testing.T) {
 	for _, want := range []string{
 		"No payment is stored twice (duplicate_payments <= 0 events)\n",
 		"Every payment is confirmed in the end (unpaid_payments <= 15 s)\n",
-		"1. Read\n      2. What readers see\n         https://hyunwoozz.github.io/mongodb_101/levels/L9-x/#2-what-readers-see\n",
+		"1. Read https://hyunwoozz.github.io/mongodb_101/quests/L9-1/\n",
 		"2. Predict: ⬜ L9-1 Prediction  levels/L9-x/NOTES.md:3\n",
 		"a. Keep up (unpaid_payments)\n         levels/L9-x/App.java:2\n",
 		"b. Count once (duplicate_payments)\n         levels/L9-x/App.java:3, 4\n",
@@ -152,7 +152,7 @@ func TestBrief(t *testing.T) {
 			t.Errorf("brief lacks %q:\n%s", want, got)
 		}
 	}
-	for _, hidden := range []string{"Never late.", "half of 30 s", "What will the lag do?"} {
+	for _, hidden := range []string{"What readers see", "Never late.", "half of 30 s", "What will the lag do?"} {
 		if strings.Contains(got, hidden) {
 			t.Errorf("brief shows %q without --full", hidden)
 		}
@@ -182,7 +182,7 @@ func TestBrief(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Never late.", "half of 30 s", "What will the lag do?"} {
+	for _, want := range []string{"      2. What readers see\n         https://hyunwoozz.github.io/mongodb_101/levels/L9-x/#2-what-readers-see\n", "Never late.", "half of 30 s", "What will the lag do?"} {
 		if !strings.Contains(full, want) {
 			t.Errorf("--full lacks %q:\n%s", want, full)
 		}

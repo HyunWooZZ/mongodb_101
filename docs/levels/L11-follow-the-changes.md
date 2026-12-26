@@ -1,8 +1,8 @@
 # L11 · Follow the Changes
 
 > 📖 The book mentions change streams only in passing. Read [Change streams](https://www.mongodb.com/docs/manual/changeStreams/) instead.<br>
-> 🎯 Quests: L11-1 🟢 · L11-2 🔵 · L11-3 💀 · L11-4 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L11-1](../quests/L11-1.md) 🟢 · [L11-2](../quests/L11-2.md) 🔵 · [L11-3](../quests/L11-3.md) 💀 · [L11-4](../quests/L11-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -24,13 +24,11 @@ The stream shows a change once a **majority** of the members has it.
 
 ### 2. Where was I?
 
-```
-time ──────────────────────────────────────────────────▶
-purchases    1   2   3   4   5   6   7   8
-program      1   2   3   ✗ crash      ✓ start
-                                       watch()               sees 7, 8
-                                       watch() after 3       sees 4, 5, 6, 7, 8
-```
+![A timeline of eight purchases and a program that is down during three of them. Without a token it misses those three; with the token of the third it sees them all.](../figures/l11-resume.svg)
+
+1. The program crashes after change 3.
+2. It opens the stream without a starting point, and so it begins now. Changes 4, 5, and 6 never arrive.
+3. With the token of change 3 it goes on right behind it, and gets everything it has missed.
 
 A stream that is opened without a starting point begins now. To go on where it was, a program has to give the token of the last change it has dealt with, and so it has to have stored it somewhere that survives a crash.
 
@@ -43,6 +41,15 @@ If somebody drops or renames the collection, the stream ends with an `invalidate
 ### 3. Two writes, one crash
 
 For every change your program writes twice: the result, and its place. A crash can fall between the two.
+
+![Three orders of writing the result and the place. A crash in between loses a change, counts it twice, or cannot fall in between.](../figures/l11-two-writes.svg)
+
+1. The place is written first, and the program crashes before the result.
+2. At the next start change 7 looks done. It is never counted.
+3. The result is written first, and the program crashes before the place.
+4. At the next start change 7 looks new. It is counted a second time.
+5. Both are written as one.
+6. A crash leaves both or neither, so the next start always knows where it is.
 
 | Order | A crash in between | Name |
 |---|---|---|
@@ -99,6 +106,8 @@ Write what you saw under **L11-1 Observation**, then run `quest check L11-1`.
 - **`$changeStreamSplitLargeEvent`** (7.0) splits a change that would be larger than 16 MB, instead of ending the stream.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **Kafka in between**: Debezium reads the change stream and writes it to a topic, and any number of programs read from there at their own speed. [Kafka Quest](https://github.com/HyunWooZZ/kafka_101) does the same for PostgreSQL in its L11.
 - **An aggregation every few minutes** (`$merge`, L5) is simpler. It is a good choice if the total may be a few minutes old.

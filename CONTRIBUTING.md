@@ -14,15 +14,15 @@ Prefer SLIs that do not depend on how fast the machine is. If a wrong variant pa
 ## Rules for levels
 
 - **Quest IDs never change.** Learners' records and notes are keyed by them. A new quest takes the next free number.
-- **`quest show` is the one page to work from.** The goal in `level.yaml` says what happens and what must hold. A `TODO(L6-2)` marks a place and asks a question. The guide holds ideas and commands.
+- **One page to work from.** Every quest has a web page, `docs/quests/<ID>.md`, and `quest show` is its short version. Both are made from the level and the guide, so never edit a page: change the source and run the test below with `-update`. The goal in `level.yaml` says what happens and what must hold. A `TODO(L6-2)` marks a place and asks a question. The guide holds ideas and commands.
 - **Hints and reviews live in `spoilers/`**, so nobody meets them by accident.
 - **No bad habits outside the lesson.** A starter contains only the mistakes its level is about. Reference solutions are written as for work.
-- **Show order with a timeline** wherever the order of events is the point.
+- **Show order with a picture** wherever the order of events is the point.
 - A new kind of run is a type that implements `RunSpec`, in its own `internal/quest/actN_*.go`. Changes to such a file play only that act's levels.
 
 ## Guides
 
-`docs/` is published at <https://hyunwoozz.github.io/mongodb_101/> by the `docs` workflow, from `main`. `quest show` links to its headings. A new page needs a line in `mkdocs.yml`. To see the site while you write:
+`docs/` is published at <https://hyunwoozz.github.io/mongodb_101/> by the `docs` workflow, from `main`. `quest show` links to it. A new page needs a line in `mkdocs.yml`. To see the site while you write:
 
 ```bash
 pip install mkdocs-material==9.8.3
@@ -40,6 +40,15 @@ CI runs the commands of every tutorial as they are written (`cmd/tutorials`), ri
 | prose with "while it ..." between two blocks | lets the first one go on in another terminal |
 
 MkDocs needs a blank line before a list and four spaces for a nested one; GitHub does not, so look at the page on the site.
+
+**Pictures.** `docs/figures/*.go` draws two kinds: **order** (`New`, one row per actor, time from left to right) and **structure** (`NewMap`, one row per place or case). Red is where it goes wrong. Put a picture into the guide with an alternative text and a numbered list right below it, one item per number. A quest's page shows the pictures of the sections in its `read` list; a section that no quest reads names one with `<!-- pictures for L4-2 -->` below its heading. A picture shows the problem and the mechanism, never a quest's solution.
+
+```bash
+go test ./docs/figures -update                                 # draw the .svg files again
+go test ./internal/quest -run TestQuestPages -update           # write docs/quests again
+```
+
+The tests check that nothing in a picture overlaps, that pages and pictures are current, and that a page gives away no hint. On the site, `docs/assets/pictures.js` enlarges a picture on a click and gives it the colors of the light/dark button.
 
 ## Pull requests
 

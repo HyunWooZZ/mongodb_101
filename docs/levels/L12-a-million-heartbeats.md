@@ -1,8 +1,8 @@
 # L12 · A Million Heartbeats
 
 > 📖 Time series collections are newer than the book. Read [Time series](https://www.mongodb.com/docs/manual/core/timeseries-collections/) instead.<br>
-> 🎯 Quests: L12-1 🟢 · L12-2 🔵 · L12-3 🔵 · L12-4 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L12-1](../quests/L12-1.md) 🟢 · [L12-2](../quests/L12-2.md) 🔵 · [L12-3](../quests/L12-3.md) 🔵 · [L12-4](../quests/L12-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -47,11 +47,11 @@ You can add indexes on fields inside the meta field, together with the time.
 
 ### 4. Time without data
 
-```
-heartbeats   ▌▌▌▌▌▌▌▌                ▌▌▌▌▌▌▌▌
-windows      [ 20 ][ 20 ]              [ 20 ][ 20 ]     $group makes only these
-wanted       [ 20 ][ 20 ][ 0 ][ 0 ][ 0 ][ 20 ][ 20 ]
-```
+![A timeline of heartbeats with a gap in the middle. Grouping gives windows only before and after the gap; the wanted result has windows with zero in it.](../figures/l12-gap.svg)
+
+1. The server is off and sends nothing.
+2. `$group` makes a window for what is there. The gap leaves no trace.
+3. Wanted: a window for every step, with a zero where nothing came.
 
 Grouping counts what is there. What is **not** there leaves no trace, and in monitoring that is often the message. Two stages deal with it: `$densify` adds documents for the missing steps of a sequence, and `$fill` gives fields without a value one, such as the last known value.
 
@@ -92,6 +92,8 @@ Write what you saw under **L12-1 Observation**, then run `quest check L12-1`.
 Everything in this level: **time series collections** came with MongoDB 5.0, `$dateTrunc` with 5.0, `$densify` with 5.1, and `$fill` with 5.3. Before, you built buckets by hand.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **A monitoring system** such as Prometheus is made for exactly this, with alerts on top. Keep heartbeats in the database if you want to ask about them together with the game's data.
 - **Keep less.** One value per ten minutes is enough for last month's graph. Write it into a collection of its own (`$merge`), and let the raw data expire after a few days.

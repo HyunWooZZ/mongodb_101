@@ -1,8 +1,8 @@
 # L18 · Nobody Notices
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 13 "Administration" (replica sets) and chapter 24 "Deploying MongoDB"<br>
-> 🎯 Quests: L18-1 🟢 · L18-2 🔵 · L18-3 💀 · L18-4 🗺️ · L18-5 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L18-1](../quests/L18-1.md) 🟢 · [L18-2](../quests/L18-2.md) 🔵 · [L18-3](../quests/L18-3.md) 💀 · [L18-4](../quests/L18-4.md) 🗺️ · [L18-5](../quests/L18-5.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -14,13 +14,12 @@ The shop's servers need a new version of MongoDB. The last upgrade was done at f
 
 A write is safe when a majority of the voting members has it (L6). With three members that is two. So **one** machine may be missing at any moment, and nobody notices. Not one for now, and another because "it will be back in a second".
 
-```
-machine 0   ████████████████████████████████
-machine 1   ████░░░░░░▒▒████████████████████    ░ off   ▒ up, but copying what it missed
-machine 2   ████████████░░░░░░▒▒████████████
-                      ▲
-                      only one machine is left with all the data
-```
+![Two rolling restarts of three machines. In the first, machine 2 stops while machine 1 is still copying, so only machine 0 has all data; in the second, it waits until machine 1 has caught up.](../figures/l18-rolling.svg)
+
+1. Machine 1 is restarted. It is up again soon, but still copies what it missed.
+2. Machine 2 stops too early. For a while only machine 0 has all the data.
+3. The same restart of machine 1.
+4. This time machine 2 stops when machine 1 has everything again. Two machines have all the data at any moment.
 
 A machine that has started is not a machine that is back. mongod boots, reads its files, and then copies what it has missed.
 
@@ -118,6 +117,8 @@ Your script runs on the machines, with `machine` and `mongosh` at hand. `quest c
 - **From 8.0 straight to 9.0**: 8.1 to 8.3 are minor releases in between, and you may skip them. You may not skip a major one.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **The primary last** costs one election. Taking it first costs two or more, because the machine that takes over has its own turn still to come.
 - **A new replica set beside the old one**, filled by copying, lets you switch over in one moment and go back in one moment. It needs twice the machines, and an answer to what happens with writes during the switch.

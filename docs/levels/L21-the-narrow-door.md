@@ -1,8 +1,8 @@
 # L21 · The Narrow Door
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 21 "Setting Up MongoDB in Production" and chapter 24 "Deploying MongoDB"<br>
-> 🎯 Quests: L21-1 🟢 · L21-2 🔵 · L21-3 🔵 · L21-4 🗺️ · L21-5 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L21-1](../quests/L21-1.md) 🟢 · [L21-2](../quests/L21-2.md) 🔵 · [L21-3](../quests/L21-3.md) 🔵 · [L21-4](../quests/L21-4.md) 🗺️ · [L21-5](../quests/L21-5.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -22,12 +22,12 @@ So a server has a limit, `net.maxIncomingConnections`. Whoever comes after that 
 
 A `MongoClient` is not a connection. It is a **pool**: it opens connections when they are needed, lends them out for one operation, and keeps them for the next. It is made for many threads. A program has one, from its start to its end.
 
-```
-request ─┐                    ┌─ connection 1 ─┐
-request ─┼──▶  MongoClient  ──┼─ connection 2 ─┼──▶  mongod
-request ─┘    who finds none  └─ connection 3 ─┘
-              free, waits
-```
+![A timeline of three requests and a pool of two connections. The third request waits until the first one gives its connection back.](../figures/l21-pool.svg)
+
+1. Request 1 borrows a connection for one operation.
+2. Request 2 borrows the other one.
+3. Request 3 finds none free. It waits in your program, and the server does not notice.
+4. Request 1 gives its connection back, and request 3 gets it.
 
 The pool grows up to `maxPoolSize`, 100 by default, **per client and per member**. The server sees the sum of all instances. Four instances that are busy at the same moment may open 400.
 
@@ -127,6 +127,8 @@ Write what you saw under **L21-1 Observation**, then run `quest check L21-1`.
 - **`connections.rejected`**: the server counts whom it has refused.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **Fewer, larger instances** need fewer connections than many small ones. With hundreds of small ones, a pool of 2 is already a crowd.
 - **Backpressure**: a service that takes no more requests than it can work on keeps the queue out of the database. `Requests.serve` does it with its number of threads.

@@ -1,8 +1,8 @@
 # L22 · Somebody Is Listening
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 19 "An Introduction to MongoDB Security" (TLS) and chapter 24 "Deploying MongoDB" (security)<br>
-> 🎯 Quests: L22-1 🟢 · L22-2 🔵 · L22-3 🗺️ · L22-4 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L22-1](../quests/L22-1.md) 🟢 · [L22-2](../quests/L22-2.md) 🔵 · [L22-3](../quests/L22-3.md) 🗺️ · [L22-4](../quests/L22-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -37,6 +37,13 @@ The members of a replica set are each other's clients. Each one needs a certific
 | `requireTLS` | no | yes | TLS |
 
 Members call each other, in both directions. So two of them get along only if **each** one accepts how the other talks. Look at the table: `disabled` and `requireTLS` do not, and `allowTLS` and `requireTLS` do not either, because the first still calls in plain text. A replica set in which one half understands only plain text and the other half only TLS falls apart in the middle of the change, and none of the settings is wrong.
+
+![Two pairs of members. allowTLS and requireTLS cannot talk in one direction; preferTLS and requireTLS can talk in both.](../figures/l22-modes.svg)
+
+1. `allowTLS` accepts TLS, but calls others in plain text. `requireTLS` refuses that.
+2. The other direction works. That is not enough.
+3. `preferTLS` calls others with TLS, and `requireTLS` accepts it.
+4. Both directions work. These two are neighbours.
 
 So go by neighbours, and let everybody arrive before anybody goes on. The clients are part of everybody.
 
@@ -108,6 +115,8 @@ The shop is a client, too. `machine clients tls` gives it its new settings and r
 - **Queryable Encryption** (7.0) can search fields that the server cannot read (L15).
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **All at once, with the shop closed** is simple, and right if you may close the shop.
 - **A mesh** (a proxy beside every program) encrypts everything between Kubernetes pods without touching MongoDB. The members then trust the proxies, and a program outside the mesh is outside.
