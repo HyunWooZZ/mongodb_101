@@ -18,6 +18,7 @@ L6-2:
     A request can be asked twice, so its effect must be the same when it runs twice: it is idempotent.
     The payment ID comes from the game server and stays the same when it asks again, so it is the right key.
     A duplicate key error is good news here: the payment is stored. Answering "error" would make the game server ask forever.
+    With a time limit on the write concern it says less: the payment is there, but perhaps not yet on a majority (guide, section 3). The reference has a limit, so it uses an upsert that only sets fields on insert.
 
 L6-3:
   hints:

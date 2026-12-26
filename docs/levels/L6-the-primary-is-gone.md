@@ -59,9 +59,11 @@ The write concern says how many members must have a write before MongoDB tells y
 | `w: 1, j: true` | the primary has it on disk | gone from the replica set, although it is on that disk |
 | `w: "majority"` | a majority of members has it, on disk | safe: every member that can win an election has it |
 
-That also holds for an answer such as "duplicate key". If a payment is stored again while the first write is still waiting for the majority, the server lets the second one wait as well before it says that the payment exists. So "it is there already" is as good as "done", as long as both ask for a majority.
+That also holds for an answer such as "duplicate key". If a payment is stored again while the first write is still waiting for the majority, the server lets the second one wait as well before it says that the payment exists. So "it is there already" is as good as "done", as long as both ask for a majority and wait for it without a limit.
 
 **Decide how long you wait.** If there is no majority, a majority write waits, without a limit unless you set one. Each waiting request holds a thread, and soon the service answers nobody. `wtimeout` ends the waiting (`WriteConcern.MAJORITY.withWTimeout(...)` in Java). It does not take the write back: the error means **unknown**, not "failed". That is one more reason why the same payment must be able to arrive twice. The newer drivers have one limit for the whole operation (`timeoutMS`), which the Java driver still calls experimental. Reads get theirs with `maxTimeMS`.
+
+**With a limit, "duplicate key" proves less.** When the time is up, the server reports two errors for a repeated insert: the payment exists, and a majority does not have it yet. The Java driver throws only the first one (`MongoWriteException`), and a service that takes it for "done" confirms a payment that can still be lost. An update that inserts what is missing (`$setOnInsert` with `upsert`) has no duplicate to report. It waits in the same way, and when the time is up, you hear that (`MongoWriteConcernException`).
 
 A majority must vote for a new primary, and members vote only for a candidate that is at least as up to date as they are. A majority that votes and a majority that has the write always share a member. So a majority write is always on the new primary.
 

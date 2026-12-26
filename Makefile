@@ -1,6 +1,6 @@
 K3D_VERSION := v5.9.0
 
-.PHONY: tools up down status fleet build hooks
+.PHONY: tools up down status fleet stop build hooks
 
 ## tools: install k3d if missing, and mongosh and machine, which run inside the lab
 tools:
@@ -25,6 +25,10 @@ status:
 ## fleet: start Act 6's five machines, for a tutorial (quest check starts what it needs)
 fleet: tools
 	scripts/cluster.sh start fleet
+
+## stop: stop what only some levels need (sharded, search, fleet) and free its memory
+stop:
+	scripts/cluster.sh stop
 
 ## build: build quest into bin/, and the Java programs
 build:

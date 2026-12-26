@@ -115,14 +115,11 @@ func (f *fleet) script(ctx context.Context, r *Runner, path string, timeout time
 	defer cancel()
 	w := &prefixWriter{prefix: "   ", out: r.Out}
 	defer w.flush()
-	// The time limit has to end the script on the machines, too.
-	cmd := f.command(ctx, fmt.Sprintf(`cat >/tmp/script.sh && URI="%s" PORT=%d TLS="%s" exec timeout %d bash /tmp/script.sh`,
-		f.URI(), f.port, "--tls --tlsCAFile /machines/certs/ca.pem --tlsCertificateKeyFile /machines/certs/client.pem", int(timeout.Seconds())))
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = bytes.NewReader(source), w, w
-	err = cmd.Run()
+	err = runInside(ctx, fmt.Sprintf(`cat >/tmp/script.sh && URI="%s" PORT=%d TLS="%s" bash /tmp/script.sh`,
+		f.URI(), f.port, "--tls --tlsCAFile /machines/certs/ca.pem --tlsCertificateKeyFile /machines/certs/client.pem"), source, w, f.command)
 	var exit *exec.ExitError
 	switch {
-	case ctx.Err() != nil || errors.As(err, &exit) && exit.ExitCode() == 124:
+	case ctx.Err() != nil:
 		r.printf("⏰ The script did not finish within %s\n", timeout)
 		return false, nil
 	case errors.As(err, &exit):
