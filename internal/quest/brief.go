@@ -100,8 +100,9 @@ func (q *Quest) learnerFiles() []string {
 }
 
 // Brief renders a quest for `quest show`: what counts as passing, then what to
-// do, in order. full adds the prediction's question, the level's SLA, and why
-// each SLO has its target.
+// do, in the order of the quest's web page (docs/quests), which holds the
+// reading, the pictures, and the commands. full adds those links, the
+// prediction's question, the level's SLA, and why each SLO has its target.
 func Brief(root string, l *Level, q *Quest, rec *QuestRecord, full bool) (string, error) {
 	todos, err := l.Todos(root)
 	if err != nil {
@@ -164,9 +165,11 @@ func Brief(root string, l *Level, q *Quest, rec *QuestRecord, full bool) (string
 		case actPredict:
 			inNotes(string(a), q.Predict)
 		case actRead:
-			next("%s", a)
-			for _, h := range q.Read {
-				fmt.Fprintf(&b, "      %s\n         %s\n", h, guideURL(l.Guide, h))
+			next("%s %s", a, pageURL(q.ID))
+			if full {
+				for _, h := range q.Read {
+					fmt.Fprintf(&b, "      %s\n         %s\n", h, guideURL(l.Guide, h))
+				}
 			}
 		case actSteps:
 			next("%s", a)
@@ -239,14 +242,15 @@ const (
 	actPredict  act = "Predict"
 	actSteps    act = "Change your code, one step at a time"
 	actChange   act = "Change your code"
-	actCommands act = "Run the guide's commands and watch what happens"
+	actCommands act = "Run the page's commands and watch what happens"
 	actWrite    act = "Write"
 	actCheck    act = "Check"
 	actAgain    act = "Check again"
 	actCompare  act = "Compare"
 )
 
-// acts returns what to do in a quest, in order. code reports whether the
+// acts returns what to do in a quest, in order. quest show and the quest's
+// page both print this list, each in its own form. code reports whether the
 // quest has a place in the learner's files.
 func (q *Quest) acts(code bool) []act {
 	if q.Type == "quiz" {
@@ -368,13 +372,13 @@ var plainSLOs = map[string]string{
 	"unknown_players":        "Nobody is there who is not in the export",
 	"wrong_rows":             "Every row is right, after both runs",
 	"matches_read_per_match": "The script reads at most {n} matches for each one that counts",
-	"secondary_indexes":      "The collection has at most {n} indexes besides _id",
+	"secondary_indexes":      "The collection has at most {n} indexes besides the built-in one",
 	"longest_pause":          "The shop never stops for more than {n} seconds",
 	"old_machines":           "Every machine runs the new version",
 	"elections":              "The primary changes at most {n} time",
 	"no_way_back":            "The data can still be read by the old version",
 	"stale_members":          "Every member has caught up",
-	"covered_hours":          "Any machine may be off for {n} hours and catch up",
+	"covered_hours":          "Any machine may be off for at least {n} hours and catch up",
 	"seconds_down":           "The shop sells again within {n} seconds",
 	"healthy_voters":         "At least {n} members have caught up and may vote",
 	"dead_members":           "No lost machine is left in the configuration",
@@ -535,6 +539,9 @@ func (q *Quest) facts() []string {
 	return q.Run.Spec.Facts()
 }
 
+// pageURL is the published web page of a quest.
+func pageURL(id string) string { return guideSite + "quests/" + id + "/" }
+
 func percent(ratio float64) string { return strconv.FormatFloat(ratio*100, 'g', 4, 64) + "%" }
 
 func thousands(n int64) string {
@@ -586,4 +593,16 @@ func noteHeadings(path string) (map[string]noteHeading, error) {
 		}
 	}
 	return out, nil
+}
+
+// questHeading returns the guide's heading for quest id ("🔵 L4-2 The title"),
+// or "" if the guide has nothing beyond the brief.
+func questHeading(guide, id string) string {
+	named := regexp.MustCompile(`\b` + regexp.QuoteMeta(id) + `\b`)
+	for _, m := range anyHeading.FindAllStringSubmatch(guide, -1) {
+		if named.MatchString(m[1]) {
+			return m[1]
+		}
+	}
+	return ""
 }

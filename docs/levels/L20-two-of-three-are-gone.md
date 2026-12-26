@@ -1,8 +1,8 @@
 # L20 · Two of Three Are Gone
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 10 "Setting Up a Replica Set" (how to design a set) and chapter 13 "Administration" (forcing a reconfiguration)<br>
-> 🎯 Quests: L20-1 🟢 · L20-2 💀 · L20-3 🗺️ · L20-4 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L20-1](../quests/L20-1.md) 🟢 · [L20-2](../quests/L20-2.md) 💀 · [L20-3](../quests/L20-3.md) 🗺️ · [L20-4](../quests/L20-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -25,11 +25,11 @@ The studio has two data centers. Two members stand in the first one, one in the 
 
 Machine 2 cannot know whether the others are dead, or whether only the line between them is. In the second case they are two of three, have a primary, and take payments at this moment. So a member that sees no majority does not become primary, however good its data is.
 
-```
-     data center 1          │         data center 2
-  machine 0  machine 1      ✗       machine 2
-      └── 2 of 3: goes on ──┘        └── 1 of 3: only reads ──┘
-```
+![Machine 2 alone in its data center in two cases: the other two are dead, or only the line is cut and they go on. What machine 2 sees is the same.](../figures/l20-split.svg)
+
+1. The others are dead. Machine 2 sees one of three and only reads.
+2. Only the line is cut. The other two are a majority, have a primary, and take payments at this moment.
+3. Machine 2 sees exactly what it saw in the first case. So it must do the same.
 
 That is right, and tonight it is in your way. No program can decide which of the two it is. A person can: somebody goes and looks.
 
@@ -56,10 +56,11 @@ And the programs still have the lost machines in their connection strings. As lo
 
 A new member is empty, and has to copy everything first (L19). What if it gets a vote on the first day?
 
-```
-members with a vote:  machine 2 ✔    machine 3 (empty)    machine 4 (empty)
-a majority is 2 of 3: machine 2 has the payment, and nobody else can confirm it
-```
+![Two ways to bring in empty members. With a vote from the start, no write can be confirmed until they have copied everything; without one, machine 2 confirms writes all the time.](../figures/l20-votes.svg)
+
+1. Two empty members have a vote at once. A majority is two of three, and only one member has data, so nobody can confirm a payment.
+2. The members are added without counting, and copy.
+3. Each one gets its vote when it has caught up. At no moment is there a majority without data.
 
 `rs.add()` takes care of that: a new member counts only when it has caught up. A **forced** configuration does not: whoever is in it with a vote counts at once. Force as little as you can, with the members that are there, and let the others in through the front door.
 
@@ -118,6 +119,8 @@ Write what you saw under **L20-1 Observation**, then run `quest check L20-1`.
 - **`rs.reconfigForPSASet()`** (5.0) exists because an arbiter in a set of three is so easy to get wrong.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **Three data centers**, with members 2-2-1 or 1-1-1, survive the loss of any one of them without anybody getting up. That is cheaper than practising for this night.
 - **Four members** need three for a majority, and can lose one, like three members. The fourth is another copy, and not another failure that you survive.

@@ -1,8 +1,8 @@
 # L14 · Who Is Slow?
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 18 "Seeing What Your Application Is Doing" and chapter 22 "Monitoring MongoDB"<br>
-> 🎯 Quests: L14-1 🟢 · L14-2 🔵 · L14-3 🗺️ · L14-4 🧠 · L14-5 🗺️<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L14-1](../quests/L14-1.md) 🟢 · [L14-2](../quests/L14-2.md) 🔵 · [L14-3](../quests/L14-3.md) 🗺️ · [L14-4](../quests/L14-4.md) 🧠 · [L14-5](../quests/L14-5.md) 🗺️<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -134,6 +134,8 @@ s = db.stats(1024 * 1024); ({ dataMB: s.dataSize, onDiskMB: s.storageSize, index
 - **Query settings** (`setQuerySettings`, 8.0) let you give a query shape an index, or reject it, without changing the program. That is a quick way out during an incident.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **Watch what the players feel**: how long a request takes, and how many fail. Alarm on that first, and use causes like the ones here to find out why.
 - **Let the server refuse**: `maxTimeMS` on every query, and `notablescan` in a test system, keep problems out instead of reporting them.

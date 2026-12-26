@@ -1,8 +1,8 @@
 # L2 · The Limited Drop
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 3 "Creating, Updating, and Deleting Documents"<br>
-> 🎯 Quests: L2-1 🟢 · L2-2 🔵 · L2-3 💀 · L2-4 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L2-1](../quests/L2-1.md) 🟢 · [L2-2](../quests/L2-2.md) 🔵 · [L2-3](../quests/L2-3.md) 💀 · [L2-4](../quests/L2-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -23,18 +23,13 @@ There are two ways to add 10 gold to a player:
 
 ### 2. Read, then write
 
-```
-time   thread A                      document             thread B
- │                                   stock 1, []
- │     read: stock 1        ◀──────────┤
- │                                     ├──────────▶       read: stock 1
- │     "stock left, good"              │                  "stock left, good"
- │     write: stock 0, [A]  ──────────▶│
- │                                   stock 0, [A]
- │                                     │◀──────────       write: stock 0, [B]
- │                                   stock 0, [B]
- ▼     answer: it is yours                                answer: it is yours
-```
+![A timeline of two threads and one document. Both read stock 1. A writes itself to the list, then B writes a list with only itself, and both players are told that the item is theirs.](../figures/l2-race.svg)
+
+1. Thread A reads the document: one item is left.
+2. Thread B reads the same thing before A has written.
+3. A writes what it worked out: stock 0, and A on the list.
+4. B writes what *it* worked out, from what it read earlier. Its list has no A.
+5. A tells its player "it is yours". The document says otherwise.
 
 Each thread did the right thing with what it knew. But B's knowledge was old when it wrote, and its write removed A from the list. This is a **race**: the result depends on who is faster. One request at a time never shows it.
 
@@ -46,11 +41,14 @@ So a filter can carry a condition such as "only while there is something left". 
 
 ### 4. Several programs, one document
 
-```
- players ──▶ instance 0 ─┐
- players ──▶ instance 1 ─┼──▶ one document
- players ──▶ instance 2 ─┘
-```
+![A timeline of a player, two instances, and a document. Instance 0 stores the update and crashes before it answers; the player asks instance 1, which knows only what the document says.](../figures/l2-instances.svg)
+
+1. A player asks, and the request ends up at instance 0.
+2. The database takes the update.
+3. Instance 0 crashes before it can answer. Whatever it had in memory is gone.
+4. The player got no answer and asks again.
+5. Now instance 1 gets the request. It knows nothing of what instance 0 did.
+6. The document is the only thing that both have seen.
 
 Instances share no memory. A variable, a cache, or a lock in one of them means nothing to the others. What they share is the database.
 
@@ -92,6 +90,8 @@ Write what you saw under **L2-1 Observation**, then run `quest check L2-1`.
 - Updates can use an **aggregation pipeline** (since MongoDB 4.2): `updateOne(filter, [{ $set: { gold: { $max: [0, { $subtract: ["$gold", 50] }] } } }])`. The new value can depend on several fields and is still calculated in one atomic step.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **`findOneAndUpdate`** does the same atomic step and returns the document, before or after the change. Use it when you need a value from it, such as a serial number.
 - **Optimistic locking** keeps a version number in the document and in the filter, and tries again when it changed. It fits changes that a person makes slowly, such as editing a guild's page. In the busiest second of a drop most attempts would fail.

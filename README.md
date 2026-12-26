@@ -24,14 +24,14 @@ quest status     # levels and progress
 quest show       # what to do now
 ```
 
-`quest show` is the page to work from. It says what to read, what to predict, where your code goes, and what passes. Then run `quest check <quest>`.
+`quest show` says what counts as passing and what to do, step by step, and links to the quest's web page: the same steps with pictures, commands, and background. Then run `quest check <quest>`.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `quest status` | Levels, quests, score |
-| `quest show [id]` | What to do in a quest; without an ID, the quest you are on. `--full` adds the SLA and why each SLO has its target |
+| `quest show [id]` | A quest on one screen, and a link to its web page; without an ID, the quest you are on. `--full` adds the reading, the prediction's question, the SLA, and why each SLO has its target |
 | `quest check <id>` | Build, run, inject failures, and grade |
 | `quest hint <id>` | Reveal the next hint (costs points when you pass) |
 | `quest reset <level>` | Restore a level's starter code (`--notes` resets notes too) |

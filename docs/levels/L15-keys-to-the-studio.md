@@ -1,8 +1,8 @@
 # L15 · Keys to the Studio
 
 > 📖 Read first: *MongoDB: The Definitive Guide* (3rd ed.), chapter 19 "An Introduction to MongoDB Security"<br>
-> 🎯 Quests: L15-1 🟢 · L15-2 🔵 · L15-3 🗺️ · L15-4 🧠<br>
-> ▶️ `quest show` is the page to work from. This guide holds the ideas and the commands it refers to.
+> 🎯 Quests: [L15-1](../quests/L15-1.md) 🟢 · [L15-2](../quests/L15-2.md) 🔵 · [L15-3](../quests/L15-3.md) 🗺️ · [L15-4](../quests/L15-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -43,11 +43,11 @@ If a team needs one collection out of ten, no built-in role fits, and you create
 
 Roles end at the collection. If somebody may see some **fields** only, give them a **view**: a stored pipeline that looks like a collection.
 
-```
-support ──find──▶ players_support ──$project──▶ players
-                  name, level                   name, level, email, passwordHash
-        ✗ ─────────────────────────────────────▶
-```
+![The support user reads a view with name and level. The view reads the collection with all fields, which the user may not read directly.](../figures/l15-view.svg)
+
+1. Support asks the view, and gets the fields that the view shows.
+2. The view reads the collection. The other fields stay behind.
+3. Support asks the collection itself. No role allows that, so the answer is no.
 
 The user needs `find` on the view, and nothing on the collection behind it. Think about whether your view says what to show, or what to hide, and what each means on the day somebody adds a field.
 
@@ -94,6 +94,8 @@ Write what you saw under **L15-1 Observation**, then run `quest check L15-1`.
 - **Single sign-on** with OpenID Connect (7.0) lets people and programs log in with an identity they already have. It is part of the Enterprise edition.
 
 ## Why this way? / Other options
+
+> 🚧 **Spoilers.** This section explains choices behind the quests. Read it after you pass them, and compare it with yours.
 
 - **One user per program**, and people log in under their own names. A shared password can neither be traced nor changed without stopping everyone.
 - **Certificates (X.509)** instead of passwords fit programs that already have a certificate from the platform they run on.
