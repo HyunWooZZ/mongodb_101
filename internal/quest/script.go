@@ -50,9 +50,7 @@ func (r *Runner) mongosh(ctx context.Context, source []byte, out io.Writer, time
 	// mongosh reads the script from a file, not from standard input: only
 	// then does it stop at the first error and say so in its exit status.
 	uri = strings.Replace(uri, "/?", "/studio?", 1)
-	cmd := command(ctx, fmt.Sprintf(`cat >/tmp/script.js && exec mongosh --quiet "%s" /tmp/script.js`, uri))
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = bytes.NewReader(source), out, out
-	err = cmd.Run()
+	err = runInside(ctx, fmt.Sprintf(`cat >/tmp/script.js && mongosh --quiet "%s" /tmp/script.js`, uri), source, out, command)
 	var exit *exec.ExitError
 	switch {
 	case ctx.Err() != nil:
@@ -64,6 +62,37 @@ func (r *Runner) mongosh(ctx context.Context, source []byte, out io.Writer, time
 	}
 	return err == nil, err
 }
+
+// runInside runs a shell script in one of the lab's containers, with source
+// as its standard input. command makes the command that does so.
+//
+// When ctx ends, only kubectl (or docker) on this computer dies, and what it
+// has started in the container goes on: a learner's script would still write
+// while the next quest runs. So the shell leaves its process ID there, which
+// is also the ID of its process group, and the whole group is ended.
+func runInside(ctx context.Context, script string, source []byte, out io.Writer, command func(context.Context, string) *exec.Cmd) error {
+	cmd := command(ctx, fmt.Sprintf("echo $$ >%[1]s; { %[2]s\n}; code=$?; rm -f %[1]s; exit $code", insidePID, script))
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = bytes.NewReader(source), out, out
+	err := cmd.Run()
+	if err != nil {
+		// Not only when ctx is over: Ctrl+C reaches kubectl at the same time
+		// as quest. A script that ended by itself has nothing left to end.
+		ectx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+		defer cancel()
+		_ = command(ectx, endInside).Run()
+	}
+	return err
+}
+
+const insidePID = "/tmp/quest-script.pid"
+
+// endInside ends what runInside has started: first politely, so that a
+// script can clean up behind itself, and after five seconds by force.
+const endInside = `pid=$(cat ` + insidePID + ` 2>/dev/null) || exit 0
+kill -TERM -- "-$pid" 2>/dev/null
+for _ in $(seq 50); do kill -0 -- "-$pid" 2>/dev/null || break; sleep 0.1; done
+kill -KILL -- "-$pid" 2>/dev/null
+rm -f ` + insidePID
 
 // prefixWriter prefixes each complete line written to it.
 type prefixWriter struct {

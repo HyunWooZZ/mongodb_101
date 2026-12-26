@@ -1,12 +1,12 @@
 package quest
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"math/rand"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -148,12 +148,13 @@ func (s *restoreRun) Play(ctx context.Context, r *Runner, _ *Quest, _ string) (m
 	defer cancel()
 	w := &prefixWriter{prefix: "   ", out: r.Out}
 	scratch := r.Cluster.Port + 900
-	cmd := r.Cluster.command(rctx, 0, true, fmt.Sprintf(`cat >/tmp/restore.sh && URI="%s" DUMP=/tmp/backup/dump WORK=/tmp/backup/work SCRATCH_PORT=%d bash /tmp/restore.sh`, r.Cluster.URI(), scratch))
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = bytes.NewReader(script), w, w
-	runErr := cmd.Run()
+	runErr := runInside(rctx, fmt.Sprintf(`cat >/tmp/restore.sh && URI="%s" DUMP=/tmp/backup/dump WORK=/tmp/backup/work SCRATCH_PORT=%d bash /tmp/restore.sh`, r.Cluster.URI(), scratch), script, w,
+		func(ctx context.Context, script string) *exec.Cmd { return r.Cluster.command(ctx, 0, true, script) })
 	w.flush()
-	// A scratch mongod that the script left behind would keep the port.
-	_, _ = r.Cluster.sh(ctx, 0, fmt.Sprintf(`pkill -f -- "--port %d" ; rm -rf /tmp/backup; true`, scratch))
+	// A scratch mongod that the script left behind would keep the port, also
+	// when the check was interrupted. [-] keeps pkill from finding the shell
+	// that runs it.
+	_, _ = r.Cluster.sh(context.WithoutCancel(ctx), 0, fmt.Sprintf(`pkill -KILL -f -- "[-]-port %d" ; rm -rf /tmp/backup; true`, scratch))
 	if runErr != nil {
 		r.printf("⚠️  The script stopped with an error: %v\n", runErr)
 		return map[string]float64{"completed": 0}, nil

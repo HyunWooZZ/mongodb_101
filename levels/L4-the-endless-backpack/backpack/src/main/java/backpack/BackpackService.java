@@ -57,6 +57,8 @@ public class BackpackService {
     // add puts an item into the backpack:
     //   { itemId: "item-000017", kind: "sword", foundAt: <date> }
     // Items of one player can arrive out of order, on different threads.
+    // quest sends every item once. At work a request can come again (L2, L6),
+    // and this would store its item twice.
     Answer add(String playerId, Document item) {
         // TODO(L4-2): how large is this document for a player with 4,000
         // items? And how much of it does the screen below need?

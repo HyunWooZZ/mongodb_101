@@ -40,6 +40,7 @@ quest show       # what to do now
 | `quest save` | Commit your record (`record/`) to push to your own fork |
 | `make up` / `make down` / `make status` | Start, delete, inspect the lab |
 | `make fleet`, `machine …` | Start and use Act 6's simulated machines, for a tutorial |
+| `make stop` | Stop what only some levels need (Act 3's cluster, L13's search, Act 6's machines) and free its memory. `quest check` starts it again |
 
 Grading happens on your machine, and nothing is sent anywhere.
 

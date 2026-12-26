@@ -16,7 +16,8 @@
 #                                     without it.
 #
 # You inherited this script. It was written for the day before the opening,
-# when there was nobody to disturb.
+# when there was nobody to disturb. And it was written to run once: a second
+# run would put the TLS lines into the files again.
 set -euo pipefail
 
 # TODO(L22-2): machine 0 has just been restarted and speaks only TLS. Whom
