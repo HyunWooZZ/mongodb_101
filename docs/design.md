@@ -66,6 +66,7 @@ Traps that came out of trying it:
 - **A crashed program leaves its transactions open.** In L8 an instance dies while its transactions hold popular wallets. The server clears them up after 60 seconds by default, and the reference solution stood still for 87 seconds. quest sets the limit to 5 seconds while the service runs, and the guide explains why.
 
 - **A member's state is old news.** Members ask each other how they are every 2 seconds. Right after a restart `rs.status()` still showed the state before it, and the same upgrade script passed or failed by chance. `machine stop` now returns only when the others have noticed.
+- **A secondary can copy from a secondary.** L7 locks one of them, as a backup does. When the other one happened to copy from it, both stood still. No majority confirmed any gold, so no balance could be out of date, and the starter passed with 0 stale reads instead of about 450. quest now locks a secondary that nobody copies from. Before it goes on, it checks that a majority still confirms writes and that the locked member does not get them. If that fails, it grades nothing.
 - **The oplog is trimmed every 5 minutes**, and only up to the last checkpoint. For a member to fall off it within a quest, L19 sets both to a second.
 - **Time that does not depend on the machine.** L21 makes every read take 50 ms with a fail point. How many connections the work needs is then arithmetic, and the same everywhere.
 

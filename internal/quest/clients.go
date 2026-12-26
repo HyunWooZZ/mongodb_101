@@ -3,6 +3,7 @@ package quest
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -280,8 +281,8 @@ func (r *Runner) serve(ctx context.Context, q *Quest, bin string, n int, c *clie
 	waitChaos := r.startChaos(ctx, q.Chaos, svc)
 	open = c.Play(ctx, svc, n)
 	// Before Finish: chaos may still start an instance that has to be ended.
-	waitChaos()
+	unfair := waitChaos()
 	clean = svc.Finish(15 * time.Second)
 	r.printf("🩺 Waiting for the replica set to recover\n")
-	return open, clean, r.Cluster.WaitHealthy(ctx, 2*time.Minute)
+	return open, clean, errors.Join(unfair, r.Cluster.WaitHealthy(ctx, 2*time.Minute))
 }

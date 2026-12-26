@@ -161,12 +161,11 @@ func (w *watchRun) begin(ctx context.Context, r *Runner, client *mongo.Client, c
 			s.EndSession(context.WithoutCancel(ctx))
 		}, err
 	case "replication_lag":
-		p, err := r.Cluster.Primary(ctx, -1)
+		i, err := r.Cluster.HoldBack(ctx)
 		if err != nil {
 			return nil, err
 		}
-		i := (p + 1) % members
-		return func() { _ = r.Cluster.Unlock(context.WithoutCancel(ctx), i) }, r.Cluster.Lock(ctx, i)
+		return func() { _ = r.Cluster.Unlock(context.WithoutCancel(ctx), i) }, nil
 	}
 	return func() {}, nil
 }
