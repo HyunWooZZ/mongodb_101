@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,6 +16,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
+	"go.mongodb.org/mongo-driver/v2/mongo/writeconcern"
 )
 
 // Components are the optional parts of the lab that scripts/cluster.sh can
@@ -153,6 +155,107 @@ func (c *Cluster) Lock(ctx context.Context, i int) error {
 // Unlock takes back one Lock.
 func (c *Cluster) Unlock(ctx context.Context, i int) error {
 	return c.admin(ctx, i, bson.D{{Key: "fsyncUnlock", Value: 1}})
+}
+
+// HoldBack locks a secondary and returns it once it is certain that this one
+// member is behind while the others go on. Unlock ends it.
+//
+// A secondary can copy from another secondary. If the locked one is where the
+// other copies from, both stand still, no majority confirms a write, and
+// nobody can be shown an old value: a wrong answer passes (docs/design.md,
+// "Making failures fair").
+func (c *Cluster) HoldBack(ctx context.Context) (int, error) {
+	var last error
+	for range 5 {
+		i, err := c.holdBack(ctx)
+		if err == nil {
+			return i, nil
+		}
+		last = err
+		select {
+		case <-ctx.Done():
+			return -1, ctx.Err()
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	return -1, fmt.Errorf("no secondary could be held back: %w", last)
+}
+
+func (c *Cluster) holdBack(ctx context.Context) (int, error) {
+	p, err := c.Primary(ctx, -1)
+	if err != nil {
+		return -1, err
+	}
+	var sources [members]string
+	for i := range members {
+		if sources[i], err = c.syncSource(ctx, i); err != nil {
+			return -1, err
+		}
+	}
+	i := lastInChain(p, c.Port, sources)
+	if err := c.Lock(ctx, i); err != nil {
+		return -1, err
+	}
+	if err := c.behind(ctx, i); err != nil {
+		_ = c.Unlock(context.WithoutCancel(ctx), i)
+		return -1, err
+	}
+	return i, nil
+}
+
+// syncSource is the address of the member that member i copies from, "" for
+// the primary.
+func (c *Cluster) syncSource(ctx context.Context, i int) (string, error) {
+	cl, err := c.member(i)
+	if err != nil {
+		return "", err
+	}
+	var st struct {
+		Source string `bson:"syncSourceHost"`
+	}
+	err = cl.Database("admin").RunCommand(ctx, bson.D{{Key: "replSetGetStatus", Value: 1}}).Decode(&st)
+	return st.Source, err
+}
+
+// lastInChain picks a secondary that no other member copies from. sources
+// are the addresses the members copy from, and port is member 0's.
+func lastInChain(primary, port int, sources [members]string) int {
+	first := (primary + 1) % members
+	for n := range members - 1 {
+		i := (first + n) % members
+		if !slices.ContainsFunc(sources[:], func(s string) bool { return strings.HasSuffix(s, fmt.Sprintf(":%d", port+i)) }) {
+			return i
+		}
+	}
+	return first
+}
+
+// behind makes sure that a majority confirms a write now, and that the locked
+// member i does not have it.
+func (c *Cluster) behind(ctx context.Context, i int) error {
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	client, err := c.Client()
+	if err != nil {
+		return err
+	}
+	id := bson.NewObjectID()
+	probes := client.Database("quest").Collection("probes", options.Collection().SetWriteConcern(writeconcern.Majority()))
+	if _, err := probes.InsertOne(ctx, bson.D{{Key: "_id", Value: id}}); err != nil {
+		return fmt.Errorf("with member %d locked, no majority confirms a write: %w", i, err)
+	}
+	cl, err := c.member(i)
+	if err != nil {
+		return err
+	}
+	err = cl.Database("quest").Collection("probes").FindOne(ctx, bson.D{{Key: "_id", Value: id}}).Err()
+	switch {
+	case err == nil:
+		return fmt.Errorf("member %d is locked and still copies", i)
+	case errors.Is(err, mongo.ErrNoDocuments):
+		return nil
+	}
+	return err
 }
 
 // SetParameter changes a server parameter on every member until it restarts.

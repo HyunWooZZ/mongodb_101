@@ -2,6 +2,7 @@ package quest
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -141,14 +142,14 @@ var chaosActions = map[string]func(context.Context, *chaos, ChaosStep) (string, 
 	// A backup that locks a secondary's files: it answers reads, with what it
 	// had when the lock began.
 	"lag_secondary": func(ctx context.Context, c *chaos, _ ChaosStep) (string, error) {
-		p, err := c.r.Cluster.Primary(ctx, -1)
-		if err != nil {
-			return "", err
-		}
-		c.lagging = (p + 1) % members
-		return fmt.Sprintf("member %d, a secondary, stopped copying (a backup locked it); it still answers reads", c.lagging), c.r.Cluster.Lock(ctx, c.lagging)
+		i, err := c.r.Cluster.HoldBack(ctx)
+		c.lagging, c.unfair = i, err
+		return fmt.Sprintf("member %d, a secondary, stopped copying (a backup locked it); it still answers reads", i), err
 	},
 	"catch_up": func(ctx context.Context, c *chaos, _ ChaosStep) (string, error) {
+		if c.lagging < 0 {
+			return "", errors.New("no member was locked")
+		}
 		return fmt.Sprintf("the backup is done: member %d catches up", c.lagging), c.r.Cluster.Unlock(ctx, c.lagging)
 	},
 	"crash_primary": func(ctx context.Context, c *chaos, _ ChaosStep) (string, error) {
@@ -184,14 +185,19 @@ type chaos struct {
 	// primary is the member it left alone (-1 when unknown).
 	down    []int
 	primary int
+	// lagging is the member that lag_secondary holds back, or -1.
 	lagging int
+	// unfair is why the failure that the quest is about did not happen. A
+	// wrong answer could pass then, so nothing may be graded.
+	unfair error
 }
 
 // startChaos plays steps in the background, counting from now. wait returns
 // once every step is over, crashed members included. Steps go on when the
-// program ends early, so the replica set is whole again for the referee.
-func (r *Runner) startChaos(ctx context.Context, steps []ChaosStep, svc *service) (wait func()) {
-	c := &chaos{r: r, svc: svc, start: time.Now(), primary: -1}
+// program ends early, so the replica set is whole again for the referee. An
+// error from wait means that the run cannot be graded.
+func (r *Runner) startChaos(ctx context.Context, steps []ChaosStep, svc *service) (wait func() error) {
+	c := &chaos{r: r, svc: svc, start: time.Now(), primary: -1, lagging: -1}
 	c.wg.Go(func() {
 		for _, s := range steps {
 			select {
@@ -206,7 +212,13 @@ func (r *Runner) startChaos(ctx context.Context, steps []ChaosStep, svc *service
 			c.say(msg)
 		}
 	})
-	return c.wg.Wait
+	return func() error {
+		c.wg.Wait()
+		if c.unfair != nil {
+			return fmt.Errorf("nothing was graded, because the lab did not play the failure (run the check again): %w", c.unfair)
+		}
+		return nil
+	}
 }
 
 func (c *chaos) say(msg string) {

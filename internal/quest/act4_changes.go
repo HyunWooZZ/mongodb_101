@@ -89,7 +89,10 @@ func (h *changesRun) Play(ctx context.Context, r *Runner, q *Quest, _ string) (m
 		svc.Finish(0)
 		return nil, err
 	}
-	waitChaos()
+	if err := waitChaos(); err != nil {
+		svc.Finish(0)
+		return nil, err
+	}
 
 	r.printf("⏳ The shop closes. Waiting up to %s for your program to catch up\n", h.CatchUp.Duration)
 	var sli map[string]float64

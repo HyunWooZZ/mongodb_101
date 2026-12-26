@@ -85,8 +85,10 @@ mongosh "mongodb://localhost:27017,localhost:27018,localhost:27019/studio?replic
 ```javascript
 db.notes.insertOne({ _id: 1, text: "old" }, { writeConcern: { w: 3 } })
 
-// A direct connection to one secondary
-name = rs.status().members.find(m => m.stateStr === "SECONDARY").name
+// A direct connection to one secondary. A secondary may copy from another
+// one: take one that nobody copies from, so that only this one falls behind
+members = rs.status().members
+name = members.find(m => m.stateStr === "SECONDARY" && !members.some(o => o.syncSourceHost === m.name)).name
 one = new Mongo(`mongodb://${name}/?directConnection=true&readPreference=secondaryPreferred`)
 
 // Lock it, as a backup does. It goes on answering reads.
